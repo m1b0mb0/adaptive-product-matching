@@ -1,0 +1,22 @@
+[
+  {
+    "external_id": "0007",
+    "title": "Демонстраційний модуль А",
+    "description": "Датчик, серія А",
+    "brand": "Example Lab",
+    "source": "Demo Shop A",
+    "url": "https://example.com/shop-a/0007",
+    "price": "120.50",
+    "currency": "UAH",
+    "attributes": {
+      "voltage": "5 В",
+      "connector": "USB-C"
+    }
+  },
+  {
+    "external_id": "0007",
+    "description": "Запасний демонстраційний модуль",
+    "source": "Demo Shop B",
+    "url": "https://example.com/shop-b/0007"
+  }
+]
