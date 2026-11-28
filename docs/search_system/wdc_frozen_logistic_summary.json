@@ -1,0 +1,158 @@
+{
+  "candidate_k": 20,
+  "candidate_recall_at_k": 0.971,
+  "catalog_size": 1000,
+  "clusters": 500,
+  "directed_qrel_count": 1000,
+  "eligible_queries": 1000,
+  "empty_pool_count": 0,
+  "excluded_queries": 0,
+  "experiment": "Historical frozen LR ranking on WDC seen-validation small",
+  "frozen_config_sha256": "2976e18752a2463a7ef784714d5468a150db0a9e0142812d471e3fc13b0c655a",
+  "implementation_git_sha": "ddc28c28eba4185473d65a8d1e8fb12cf9fe9b49",
+  "logistic_vs": {
+    "renorm": {
+      "delta": {
+        "candidate_recall_at_k": 0.0,
+        "conditional_mrr5": 0.016409200137315484,
+        "hit1": 0.019,
+        "hit5": 0.011,
+        "mrr5": 0.015933333333333334
+      },
+      "rank_changes": {
+        "improved": 195,
+        "unchanged": 625,
+        "worsened": 151
+      },
+      "top_k_transitions": {
+        "1": {
+          "entered": 47,
+          "left": 28
+        },
+        "5": {
+          "entered": 41,
+          "left": 30
+        }
+      }
+    },
+    "tfidf": {
+      "delta": {
+        "candidate_recall_at_k": 0.0,
+        "conditional_mrr5": 0.053295571575695165,
+        "hit1": 0.059,
+        "hit5": 0.035,
+        "mrr5": 0.051750000000000004
+      },
+      "rank_changes": {
+        "improved": 278,
+        "unchanged": 533,
+        "worsened": 160
+      },
+      "top_k_transitions": {
+        "1": {
+          "entered": 90,
+          "left": 31
+        },
+        "5": {
+          "entered": 70,
+          "left": 35
+        }
+      }
+    }
+  },
+  "methods": {
+    "adaptive-corrected": {
+      "conditional_mrr5": 0.5298317885341572,
+      "hit_at_k": {
+        "1": 0.377,
+        "5": 0.758
+      },
+      "mrr_at_k": 0.5144666666666666,
+      "rank_changes_vs_tfidf": {
+        "improved": 273,
+        "unchanged": 460,
+        "worsened": 238
+      },
+      "retrieved_outside_top5": 213
+    },
+    "fixed": {
+      "conditional_mrr5": 0.533247511156883,
+      "hit_at_k": {
+        "1": 0.379,
+        "5": 0.769
+      },
+      "mrr_at_k": 0.5177833333333334,
+      "rank_changes_vs_tfidf": {
+        "improved": 251,
+        "unchanged": 499,
+        "worsened": 221
+      },
+      "retrieved_outside_top5": 202
+    },
+    "logistic": {
+      "conditional_mrr5": 0.5631651218674906,
+      "hit_at_k": {
+        "1": 0.41,
+        "5": 0.793
+      },
+      "mrr_at_k": 0.5468333333333333,
+      "rank_changes_vs_tfidf": {
+        "improved": 278,
+        "unchanged": 533,
+        "worsened": 160
+      },
+      "retrieved_outside_top5": 178
+    },
+    "renorm": {
+      "conditional_mrr5": 0.5467559217301751,
+      "hit_at_k": {
+        "1": 0.391,
+        "5": 0.782
+      },
+      "mrr_at_k": 0.5309,
+      "rank_changes_vs_tfidf": {
+        "improved": 259,
+        "unchanged": 521,
+        "worsened": 191
+      },
+      "retrieved_outside_top5": 189
+    },
+    "tfidf": {
+      "conditional_mrr5": 0.5098695502917954,
+      "hit_at_k": {
+        "1": 0.351,
+        "5": 0.758
+      },
+      "mrr_at_k": 0.4950833333333333,
+      "rank_changes_vs_tfidf": {
+        "improved": 0,
+        "unchanged": 971,
+        "worsened": 0
+      },
+      "retrieved_outside_top5": 213
+    }
+  },
+  "missed_at_20": 29,
+  "other_sources_only": false,
+  "packages": {
+    "joblib": "1.6.0",
+    "numpy": "2.5.4",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1"
+  },
+  "pair_count": 2500,
+  "per_query_file": "per_query.jsonl",
+  "per_query_sha256": "ac77bd61f13a344b98d57480014839877c201992b6d9186345136744dd127789",
+  "pools_sha256": "ad6eb751f7f004a05a3ae1fac02f4362a3a39b49c77936c1da9b2e70f484357a",
+  "positive_pair_count": 500,
+  "python": "3.12.10",
+  "qrels_sha256": "c08a474be523938d2b7a4ac96ca2b6ea8e07a1edcbea66799cfa5043bb0abf16",
+  "reference_task63_per_query_sha256": "24724f043a45da228d9361af82fb981fa1a58af370466f70d0698d5aac470106",
+  "retrieval_hit_at_20": 0.971,
+  "retrieved_matches": 971,
+  "top_k": 5,
+  "validation_path": "data/external/wdcproducts80cc20rnd000un_valid_small.json.gz",
+  "validation_sha256": "892e8d39cc8230dce5039a4bded16be1237d5c5c37b94a37404226d349ef3df8",
+  "verified_bundle_sha256": "329fa0919f570172956b3fe60aa97dce68357f8189370ea317f3221487ff5caa"
+}
