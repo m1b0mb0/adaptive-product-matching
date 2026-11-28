@@ -50,6 +50,7 @@ def paths(tmp_path, monkeypatch):
     }) + "\n", encoding="utf-8")
     monkeypatch.setenv("FPV_CATALOG_PATH", str(fpv_path))
     monkeypatch.setenv("WDC_CATALOG_PATH", str(wdc_path))
+    monkeypatch.setenv("USER_CATALOG_DB_PATH", str(tmp_path / "catalogs.sqlite3"))
 
     def missing_bundle():
         raise FileNotFoundError("fixture without bundle")
@@ -131,7 +132,7 @@ def test_ranked_cards_match_python_api(client, paths, method):
 
 
 def test_wdc_requests_reuse_initialized_engine_without_annotations_or_fit(client, monkeypatch):
-    engine = web_app.app.state.engines["wdc"]["renorm"]
+    engine = web_app.app.state.catalogs.demos["wdc"].engines["renorm"]
     seen = []
     original_transform = engine.extractor.transform
 
@@ -241,7 +242,7 @@ def test_comparison_navigation_preserves_search_scores(paths, monkeypatch, metho
         "method": method, "candidate_k": "3", "top_k": "2", "other_sources_only": "true",
     }
     with TestClient(web_app.app) as client:
-        engine = web_app.app.state.engines["fpv"][method]
+        engine = web_app.app.state.catalogs.demos["fpv"].engines[method]
         expected = engine.search("A", candidate_k=3, top_k=2, other_sources_only=True)
         assert [result.offer.offer_id for result in expected] == ["B"]
 
@@ -308,7 +309,8 @@ def test_parallel_b10_and_other_methods_reuse_engines_and_bundle(paths, monkeypa
     monkeypatch.setattr(web_app, "load_b10_scorer", load_once)
     monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
     with TestClient(web_app.app) as http, no_fit():
-        engines = web_app.app.state.engines
+        demos = web_app.app.state.catalogs.demos
+        engines = {key: view.engines for key, view in demos.items()}
         assert len(loaded) == 1 and all(m["b10"].pair_scorer is loaded[0] for m in engines.values())
         params = [{"catalog": c, "offer_id": q, "method": m, "run": True}
                   for c, q in (("fpv", "A"), ("wdc", "W1")) for m in engines[c]]
@@ -317,4 +319,4 @@ def test_parallel_b10_and_other_methods_reuse_engines_and_bundle(paths, monkeypa
             responses = list(pool.map(lambda p: http.get("/search", params=p), params * 3))
         assert all(r.status_code == 200 for r in responses)
         assert [r.context["results"] for r in responses] == expected * 3
-        assert len(loaded) == 1 and web_app.app.state.engines is engines
+        assert len(loaded) == 1 and web_app.app.state.catalogs.demos is demos

@@ -5,21 +5,25 @@
 {% endif %}
 {% endmacro %}
 
-{% macro fields(offer) %}
+{% macro fields(offer, external_id=none) %}
 <dl class="offer-fields">
   <div><dt>Бренд</dt><dd>{{ offer.brand|trim or 'Немає даних' }}</dd></div>
   <div><dt>Джерело</dt><dd>{{ offer.source|trim or 'Немає даних' }}</dd></div>
   <div><dt>ID пропозиції</dt><dd>{{ offer.offer_id }}</dd></div>
-  {% set price = offer|catalog_price %}
-  {% if price %}
-  <div><dt>Ціна в каталозі</dt><dd>{{ price }}</dd></div>
+  {% if external_id is not none %}
+    <div><dt>Зовнішній ID</dt><dd>{{ external_id }}</dd></div>
+    <div><dt>Ціна в каталозі</dt><dd>{{ offer.attributes.get('price') or 'Не вказано' }}</dd></div>
+    <div><dt>Валюта</dt><dd>{{ offer.attributes.get('priceCurrency') or 'Не вказано' }}</dd></div>
+  {% else %}
+    {% set price = offer|catalog_price %}
+    {% if price %}<div><dt>Ціна в каталозі</dt><dd>{{ price }}</dd></div>{% endif %}
   {% endif %}
 </dl>
 {% if offer.description|trim or offer.technical_attributes.values()|map('trim')|select|list %}
 <details class="offer-details">
   <summary>Характеристики та опис</summary>
   <dl class="offer-fields">
-    {% for key, label in technical_labels.items() %}
+    {% for key, label in technical_labels(offer.technical_attributes) %}
       {% if offer.technical_attributes.get(key, '')|trim %}
       <div><dt>{{ label }}</dt><dd>{{ offer.technical_attributes[key] }}</dd></div>
       {% endif %}

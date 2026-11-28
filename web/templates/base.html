@@ -14,7 +14,10 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         Адаптивний пошук
       </a>
-      <span class="header-note">Локальний каталог</span>
+      <nav aria-label="Основна навігація">
+        {% set management_query = {'catalog': catalog} if catalog else {} %}
+        <a class="header-link" href="{{ url_for('manage_catalogs').include_query_params(method=method if method in method_names else 'renorm', **management_query) }}">Каталоги</a>
+      </nav>
     </div>
   </header>
   <main id="main" class="shell">

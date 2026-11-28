@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Каталоги · Адаптивний пошук{% endblock %}
+{% block content %}
+{% set method_query = {'method': method} %}
+<div class="intro">
+  <h1>Каталоги</h1>
+  <p>Створюйте каталоги з товарних пропозицій у CSV або JSON.</p>
+</div>
+<div class="workspace" id="catalog-management" data-csrf="{{ csrf }}"
+     data-page="{{ url_for('manage_catalogs').path }}" data-method="{{ method }}">
+  <aside class="panel catalog-panel" aria-labelledby="all-catalogs">
+    <h2 id="all-catalogs">Доступні каталоги</h2>
+    <ul class="catalog-list catalog-summary-list">
+      {% for view in snapshots %}
+      <li>
+        <a class="catalog-option" href="{{ url_for('manage_catalogs').include_query_params(catalog=view.catalog.id, **method_query) }}"
+           {% if selected and selected.catalog.id == view.catalog.id %}aria-current="page"{% endif %}>
+          <span>{{ view.catalog.name }}</span>
+          {% if not view.user_owned %}<small>Демонстраційний · лише читання</small>{% endif %}
+          <small>{{ 'Пошук доступний' if view.engines else view.notice }}</small>
+        </a>
+        {% if view.stats %}
+        <dl class="catalog-stats">
+          <div><dt>Пропозицій</dt><dd>{{ view.stats.offers }}</dd></div>
+          <div><dt>Відомих джерел</dt><dd>{{ view.stats.known_sources }}</dd></div>
+          <div><dt>Без джерела</dt><dd>{{ view.stats.missing_source }}</dd></div>
+          <div><dt>Без назви</dt><dd>{{ view.stats.missing_title }}</dd></div>
+        </dl>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </aside>
+  <section class="panel work-panel" aria-labelledby="manage-title">
+    <h2 id="manage-title">Управління каталогами</h2>
+    <p class="template-links">Завантажити шаблон
+      <a href="{{ url_for('download_catalog_template', format='csv') }}">CSV</a>
+      <a href="{{ url_for('download_catalog_template', format='json') }}">JSON</a>
+    </p>
+    <p id="catalog-progress" class="catalog-feedback" role="status"></p>
+    <p id="catalog-error" class="error" role="alert" hidden></p>
+    {% if storage_available %}
+    <noscript><p class="hint">Для створення, імпорту й видалення увімкніть JavaScript.</p></noscript>
+    <form id="create-catalog" data-endpoint="{{ url_for('create_catalog').path }}">
+      <label for="catalog-name">Назва нового каталогу</label>
+      <div class="lookup-form">
+        <input id="catalog-name" name="name" type="text" maxlength="128" required>
+        <button type="submit" disabled>Створити</button>
+      </div>
+    </form>
+    {% else %}
+    <p class="error" role="alert">{{ storage_notice }}</p>
+    {% endif %}
+    {% if selected %}
+    <div class="catalog-target">
+      <h3>{{ selected.catalog.name }}</h3>
+      {% if selected.user_owned %}<p class="muted">Ревізія {{ selected.catalog.revision }}</p>{% endif %}
+      {% if selected.offers %}<a href="{{ url_for('index').include_query_params(catalog=selected.catalog.id, **method_query) }}">{{ 'До пошуку' if selected.engines else 'Переглянути пропозиції' }}</a>{% endif %}
+      {% if selected.notice %}<p class="hint">{{ selected.notice }}</p>{% endif %}
+      {% if selected.user_owned %}
+        {% if not selected.failed %}
+        <form id="import-catalog" data-endpoint="{{ url_for('import_catalog', catalog_id=selected.catalog.id).path }}"
+              data-catalog="{{ selected.catalog.id }}" data-revision="{{ selected.catalog.revision }}">
+          <h4>Імпорт товарних пропозицій</h4>
+          <label for="catalog-file">Файл CSV або JSON до 5 МіБ</label>
+          <input id="catalog-file" name="file" type="file" accept=".csv,.json,text/csv,application/json" required>
+          <label for="default-source">Джерело за замовчуванням</label>
+          <input id="default-source" name="default_source" type="text" maxlength="128" aria-describedby="source-hint">
+          <p class="hint" id="source-hint">Застосовується до записів із порожнім джерелом.</p>
+          <label class="check" for="replace-existing"><input id="replace-existing" name="replace_existing" type="checkbox" aria-describedby="replace-hint"> Повністю оновити наявні пропозиції</label>
+          <p class="hint" id="replace-hint">Поля, відсутні в новій картці, буде очищено.</p>
+          <button type="submit" disabled>Імпортувати</button>
+        </form>
+        {% endif %}
+        <form id="delete-catalog" data-endpoint="{{ url_for('delete_catalog', catalog_id=selected.catalog.id).path }}"
+              data-revision="{{ selected.catalog.revision }}">
+          <button class="delete-button" type="submit" disabled>Видалити каталог</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+<script src="{{ url_for('static', path='catalogs.js') }}" defer></script>
+{% endblock %}

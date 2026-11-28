@@ -3,7 +3,8 @@
 {% block title %}Пошук відповідностей · Адаптивний пошук{% endblock %}
 {% block content %}
 <div class="intro search-intro">
-  {% set method_query = {'method': 'b10'} if method == 'b10' else {} %}
+  {% set method_query = {'method': method} if snapshot.user_owned or method == 'b10' else {} %}
+  {% set comparison_query = {'revision': snapshot.catalog.revision} if snapshot.user_owned else {} %}
   <a class="back" href="{{ url_for('index').include_query_params(catalog=catalog, q=q, **method_query) }}">← До вибору товару</a>
   <h1>Пошук відповідностей</h1>
   <p>{{ catalog_name }}</p>
@@ -14,8 +15,9 @@
     <section class="panel selected">
       <h2>Початкова пропозиція</h2>
       <h3>{{ offer.title or 'Назва відсутня' }}</h3>
-      {{ fields(offer) }}
+      {{ fields(offer, external_ids.get(offer.offer_id)) }}
     </section>
+    {% if methods %}
     <section class="panel settings">
       <h2>Параметри пошуку</h2>
       <form action="{{ url_for('search') }}" method="get">
@@ -54,6 +56,7 @@
         <button type="submit">Знайти відповідності</button>
       </form>
     </section>
+    {% endif %}
   </aside>
   <section class="results" id="search-results" aria-labelledby="results-title" tabindex="-1">
     <div class="results-heading">
@@ -81,9 +84,9 @@
               <h3>{{ result.offer.title or 'Назва відсутня' }}</h3>
               <div class="score"><small>{{ 'Оцінка відповідності' if method == 'b10' else 'Подібність' }}</small><strong>{{ "%.6f"|format(result.similarity_score) }}</strong></div>
             </div>
-            {{ fields(result.offer) }}
+            {{ fields(result.offer, external_ids.get(result.offer.offer_id)) }}
             <div class="result-actions">
-              <a class="compare-action" href="{{ results_url.include_query_params(compare_to=result.offer.offer_id) }}"
+              <a class="compare-action" href="{{ results_url.include_query_params(compare_to=result.offer.offer_id, **comparison_query) }}"
                  aria-label="Порівняти з пропозицією {{ result.offer.offer_id }}">Порівняти <span aria-hidden="true">→</span></a>
             </div>
           </div>

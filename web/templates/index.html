@@ -5,19 +5,19 @@
   <p>Оберіть товар із локального каталогу й знайдіть схожі пропозиції за його назвою та доступними атрибутами.</p>
 </div>
 <div class="workspace">
-  {% set method_query = {'method': 'b10'} if method == 'b10' else {} %}
+  {% set method_query = {'method': method} if method else {} %}
   <aside class="panel catalog-panel" aria-labelledby="catalog-title">
     <h2 id="catalog-title">Каталоги</h2>
     <nav class="catalog-list" aria-label="Вибір каталогу">
-      {% for key, (name, _, _, _) in catalogs.items() %}
-      {% if key in unavailable %}
+      {% for key, view in snapshots.items() %}
+      {% if view.failed and not view.user_owned %}
         <div class="catalog-option unavailable">
-          <span>{{ name }}</span><small>{{ unavailable[key] }}</small>
+          <span>{{ view.catalog.name }}</span><small>{{ view.notice }}</small>
         </div>
       {% else %}
         <a class="catalog-option" href="{{ url_for('index').include_query_params(catalog=key, **method_query) }}"
            {% if selected == key %}aria-current="page"{% endif %}>
-          <span>{{ name }}</span>
+          <span>{{ view.catalog.name }}</span>
           {% if selected == key %}<small>Пропозицій у каталозі: {{ count }}</small>{% endif %}
         </a>
       {% endif %}
@@ -29,8 +29,8 @@
     {% if count %}
       <form action="{{ url_for('index') }}" method="get">
         <input type="hidden" name="catalog" value="{{ selected }}">
-        {% if method == 'b10' %}<input type="hidden" name="method" value="b10">{% endif %}
-        <label for="lookup">Назва або ID пропозиції</label>
+        {% if method %}<input type="hidden" name="method" value="{{ method }}">{% endif %}
+        <label for="lookup">{{ 'Назва або зовнішній ID' if snapshot.user_owned else 'Назва або ID пропозиції' }}</label>
         <div class="lookup-form">
           <input type="search" id="lookup" name="q" value="{{ q }}" maxlength="256"
                  placeholder="Введіть частину назви або точний ID">
@@ -48,7 +48,7 @@
             <a class="offer-link" href="{{ url_for('search').include_query_params(catalog=selected, offer_id=offer.offer_id, q=q, **method_query) }}">
               <span>
                 <strong>{{ offer.title or 'Назва відсутня' }}</strong>
-                <small>{{ offer.offer_id }}{% if offer.source %} · {{ offer.source }}{% endif %}</small>
+                <small>{{ external_ids.get(offer.offer_id, offer.offer_id) }}{% if offer.source %} · {{ offer.source }}{% elif snapshot.user_owned %} · Джерело не вказано{% endif %}</small>
               </span>
               <span class="arrow" aria-hidden="true">›</span>
             </a>
@@ -61,6 +61,9 @@
       {% else %}
         <p class="empty">За цим запитом пропозицій немає. Спробуйте коротший фрагмент назви або точний ID.</p>
       {% endif %}
+    {% elif snapshot and snapshot.user_owned %}
+      <p class="empty">{{ snapshot.notice }}</p>
+      <a href="{{ url_for('manage_catalogs').include_query_params(catalog=selected, **method_query) }}">До управління каталогом</a>
     {% elif not selected %}
       <p class="empty">Каталоги недоступні. Додайте локальний файл каталогу й перезапустіть застосунок.</p>
     {% else %}
