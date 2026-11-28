@@ -46,6 +46,10 @@ class CatalogImportError(ValueError):
         super().__init__(f"{location}, {field_name}: {reason}")
 
 
+class CatalogImportLimit(CatalogImportError):
+    """The upload exceeds a file or record count limit."""
+
+
 @dataclass(frozen=True, slots=True)
 class ImportRecord:
     external_id: str
@@ -211,7 +215,7 @@ def _csv_records(text: str, default_source: str) -> tuple[ImportRecord, ...]:
             if not row:
                 continue
             if len(records) == MAX_IMPORT_RECORDS:
-                raise CatalogImportError(location, "record", f"maximum is {MAX_IMPORT_RECORDS} records")
+                raise CatalogImportLimit(location, "record", f"maximum is {MAX_IMPORT_RECORDS} records")
             if len(row) != len(header):
                 name = header[len(row)] if len(row) < len(header) else f"column {len(header) + 1}"
                 raise CatalogImportError(location, name, "CSV row width differs from the header")
@@ -248,7 +252,7 @@ def _json_records(text: str, default_source: str) -> tuple[ImportRecord, ...]:
     if type(data) is not list:
         raise CatalogImportError("file", "JSON", "expected an array of offers")
     if len(data) > MAX_IMPORT_RECORDS:
-        raise CatalogImportError(f"JSON record {MAX_IMPORT_RECORDS + 1}", "record", f"maximum is {MAX_IMPORT_RECORDS} records")
+        raise CatalogImportLimit(f"JSON record {MAX_IMPORT_RECORDS + 1}", "record", f"maximum is {MAX_IMPORT_RECORDS} records")
     records = []
     for index, value in enumerate(data, 1):
         location = f"JSON record {index}"
@@ -261,12 +265,12 @@ def _json_records(text: str, default_source: str) -> tuple[ImportRecord, ...]:
     return tuple(records)
 
 
-def parse_catalog(data: bytes, format: str, *, default_source: str = "") -> tuple[ImportRecord, ...]:
+def parse_catalog(data: bytes | bytearray, format: str, *, default_source: str = "") -> tuple[ImportRecord, ...]:
     """Parse a complete CSV or JSON upload into immutable canonical records."""
     if format not in {"csv", "json"}:
         raise CatalogImportError("file", "format", "expected csv or json")
     if len(data) > MAX_FILE_BYTES:
-        raise CatalogImportError("file", "size", f"maximum is {MAX_FILE_BYTES} bytes")
+        raise CatalogImportLimit("file", "size", f"maximum is {MAX_FILE_BYTES} bytes")
     source = _text(default_source, "import options", "source", FIELD_LENGTHS["source"])
     try:
         decoded = data.decode("utf-8-sig" if format == "csv" else "utf-8")

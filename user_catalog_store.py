@@ -25,6 +25,10 @@ class CatalogNotFound(LookupError):
     pass
 
 
+class CatalogImportConflict(CatalogImportError):
+    """Canonical rows disagree on the contents of one offer identity."""
+
+
 class StaleCatalogRevision(ValueError):
     pass
 
@@ -209,6 +213,13 @@ class UserCatalogStore:
             catalog = self._catalog(db, catalog_id)
             return _stats(self._offers(db, catalog_id), catalog.revision)
 
+    def read_snapshot(self, catalog_id: str) -> tuple[Catalog, tuple[StoredOffer, ...], CatalogStats]:
+        """Read metadata, rows and statistics in the same SQLite transaction."""
+        with self._transaction() as db:
+            catalog = self._catalog(db, catalog_id)
+            rows = self._offers(db, catalog_id)
+            return catalog, rows, _stats(rows, catalog.revision)
+
     def delete_catalog(self, catalog_id: str, *, expected_revision: int | None = None) -> None:
         with self._transaction(write=True) as db:
             catalog = self._catalog(db, catalog_id)
@@ -228,7 +239,7 @@ class UserCatalogStore:
             key = record.key
             if key in distinct:
                 if distinct[key] != record:
-                    raise CatalogImportError(record.location, "external_id", "conflicting records with the same source and external ID in the file")
+                    raise CatalogImportConflict(record.location, "external_id", "conflicting records with the same source and external ID in the file")
                 duplicates += 1
             else:
                 distinct[key] = record
@@ -248,9 +259,9 @@ class UserCatalogStore:
                     continue
                 else:
                     if not key[0]:
-                        raise CatalogImportError(record.location, "source", "specify a source for conflicting records with an unknown source")
+                        raise CatalogImportConflict(record.location, "source", "specify a source for conflicting records with an unknown source")
                     if not replace_existing:
-                        raise CatalogImportError(record.location, "external_id", "existing offer differs; explicit replacement is required")
+                        raise CatalogImportConflict(record.location, "external_id", "existing offer differs; explicit replacement is required")
                     row = StoredOffer(previous.offer_id, record)
                     updated.append(row)
                 proposed[key] = row
