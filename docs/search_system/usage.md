@@ -41,7 +41,7 @@
 | `--query-id` | ID конкретної пропозиції з каталогу |
 | `--candidate-k` | Максимум TF-IDF-кандидатів, default 20 |
 | `--top` | Максимум результатів після ранжування, default 5; також `--top-k` |
-| `--method fixed\|renorm` | Метод ранжування, default `renorm` |
+| `--method fixed\|renorm\|adaptive-corrected\|b10` | Метод ранжування, default `renorm` |
 | `--other-stores-only` | Лише відомі інші магазини; також `--other-sources-only` |
 | `--json` | Машинний JSON замість консольного представлення |
 | `--pairs` | Старий аргумент тільки для WDC TRAIN, взаємовиключний із `--catalog` |
@@ -50,7 +50,7 @@
 
 Порожній каталог, невідомий ID, пошкоджений файл, конфліктний повтор ID або невідомий магазин запиту при ввімкненому фільтрі дають повідомлення й exit code 2. Порожня/непредставна назва або відсутність ненульового текстового перетину дають порожню видачу. Випадкові товари для заповнення top-K не додаються.
 
-Індекс і pairwise-представлення будуються на каталозі без міток при створенні рушія. Повторні запити до того самого об'єкта не викликають `fit`; окремі запуски CLI створюють індекс заново:
+При створенні рушія індекс назв і представлення Fixed/Renormalization будуються на каталозі без міток. B10 і Adaptive corrected v1 використовують свої TRAIN-fitted представлення для скорингу. Повторні запити до того самого рушія використовують уже побудовані компоненти.
 
 ```python
 from product_catalog import load_fpv_catalog
@@ -61,6 +61,27 @@ engine = SearchEngine(catalog, method="renorm")
 candidates = engine.retrieve("FP04", candidate_k=20, other_sources_only=True)
 results = engine.search("FP04", candidate_k=20, top_k=5, other_sources_only=True)
 ```
+
+## Навчений режим B10
+
+B10 ранжує той самий TF-IDF-пул за чотирма подібностями, чотирма бітами доступності та двома взаємодіями подібності назви з відсутністю опису або бренду. Renormalization розподіляє фіксовані бюджети між доступними групами та використовує TF-IDF поточного каталогу. B10 використовує зафіксовані TRAIN-IDF, коефіцієнти й порядок десяти ознак. Оцінка відповідності впорядковує видачу цього методу. Абсолютні оцінки різних методів можуть мати різні шкали, а зовнішнє калібрування B10 не встановлено. У JSON зберігається чинне поле `similarity_score`. [Модель і схема](wdc_adaptive_lr.md) · [Наскрізне оцінювання](wdc_search_adaptive_lr.md)
+
+CLI і вебзастосунок за замовчуванням читають `results/wdc_adaptive_lr/adaptive_lr.joblib` відносно кореня репозиторію. `B10_BUNDLE_PATH` приймає локальний абсолютний шлях або шлях від кореня. Обидва варіанти вимагають того самого SHA-256 `1bcc7205befbf8b68b25503c35615ad70d6813dac114d294f163fd094fc1552b` і середовища з зафіксованими версіями. За недоступної моделі CLI завершується з кодом 2, а вебформа пояснює причину. Прямий запит `method=b10` повертає HTTP 400. [Loader](../../adaptive_lr_runtime.py) · [Фіксація залежностей](../../requirements-lock.txt)
+
+```powershell
+# Необов'язкове перевизначення розташування перевіреного пакета
+$env:B10_BUNDLE_PATH = 'results/wdc_adaptive_lr/adaptive_lr.joblib'
+.\.venv\Scripts\python.exe -B -X utf8 search_cli.py --catalog-format fpv --catalog data/external/fpv_motors/fpv_motors_offers_pilot.csv --query-id PH09 --method b10 --other-sources-only --top 3 --json
+```
+
+Для відтворення артефакту використайте історичний TRAIN, frozen v1 та чистий checkout реалізації Task 9.2 `c7a8e7d6c1f548abff6187bb2810b83aeff71fea`. Команда потребує порожнього місця призначення. Якщо типова директорія вже існує, задайте нову через `--out-dir`, а потім укажіть отриманий пакет через `B10_BUNDLE_PATH`. [Вхідні файли, середовище та SHA Task 9.2](wdc_adaptive_lr.md#full-train-fit-і-відтворюваність)
+
+```powershell
+.\.venv\Scripts\python.exe -B -X utf8 run_adaptive_lr.py --out-dir results/wdc_adaptive_lr
+Get-FileHash -Algorithm SHA256 results/wdc_adaptive_lr/adaptive_lr.joblib
+```
+
+Для B10 виміряно пошук відомих відповідностей на раніше використаному WDC seen-validation. Перенесення на інші товарні категорії, мови й каталоги потребує незалежної перевірки. FPV перевірено як функціональний сценарій, без оцінювання якості ранжування. [Межі інтерпретації Task 9.3](wdc_search_adaptive_lr.md#межі-інтерпретації)
 
 ## Збережені реальні демонстрації
 
