@@ -1,6 +1,8 @@
 import json
 import re
 import sqlite3
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from html import unescape
@@ -463,3 +465,120 @@ def test_inflight_search_or_compare_uses_captured_snapshot(client, monkeypatch, 
     if mutation == "update":
         assert old.context["snapshot"] is previous
         assert client.get(compare_link(old)).status_code == 409
+
+
+def test_full_lifecycle_preserves_results_across_lifespans(paths, monkeypatch):
+    monkeypatch.setenv("WEB_LOCAL_PORT", "8000")
+    monkeypatch.setattr(web_app, "load_b10_scorer", load_b10_scorer)
+    monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
+
+    def all_methods(http, key, query, expected_other):
+        results = {}
+        for method in web_app.METHODS:
+            response = http.get("/search", params=search_params(key, query, method))
+            assert response.status_code == 200
+            row, = response.context["results"]
+            assert row.offer.offer_id == expected_other
+            compare = http.get(compare_link(response))
+            assert compare.status_code == 200 and compare.context["result"] == row
+            results[method] = (row, compare.context["rows"])
+        return results
+
+    with TestClient(web_app.app, base_url=ORIGIN) as http:
+        key, query, other = seeded(http)
+        lookup = http.get("/", params={"catalog": key, "q": "kettle N20"})
+        assert {offer.offer_id for offer in lookup.context["offers"]} == {query, other}
+        same_source = {"external_id": "0008", "source": "Хвиля", "title": SECOND["title"]}
+        added = upload(http, key, json.dumps([same_source]), 2)
+        assert added.status_code == 200
+        broad = http.get("/search", params=search_params(key, query) | {"other_sources_only": False})
+        assert len(broad.context["results"]) == 2
+        all_methods(http, key, query, other)
+        repeat = upload(http, key, json.dumps([same_source]), 3)
+        assert repeat.json()["duplicates"] == 1 and repeat.json()["stats"]["revision"] == 3
+        changed = upload(http, key, json.dumps([REPLACEMENT]), 3, replace_existing=True)
+        assert changed.json()["updated"] == 1 and changed.json()["stats"]["revision"] == 4
+        expected = all_methods(http, key, query, other)
+    with TestClient(web_app.app, base_url=ORIGIN) as http:
+        assert all_methods(http, key, query, other) == expected
+        assert http.post(f"/catalogs/{key}/delete", json={"revision": 4},
+                         headers=csrf_headers(http)).status_code == 204
+    with TestClient(web_app.app, base_url=ORIGIN) as http:
+        assert http.get("/catalogs", params={"catalog": key}).status_code == 404
+        assert http.get("/search", params=search_params(key, query)).status_code == 404
+
+
+CRASH_WORKER = """
+import sys
+from contextlib import contextmanager
+from catalog_import import parse_catalog
+from user_catalog_store import UserCatalogStore
+from web_catalogs import CatalogRegistry
+
+path, key, phase = sys.argv[1:]
+store = UserCatalogStore(path)
+registry = CatalogRegistry({}, store, {})
+
+def pause():
+    print(f'PAUSED {phase}', flush=True)
+    sys.stdin.read()
+    raise AssertionError('Parent must terminate the paused process')
+
+if phase == 'before_commit':
+    previous_transaction = store._transaction
+
+    @contextmanager
+    def stop_before_commit(*, write=False):
+        with previous_transaction(write=write) as connection:
+            yield connection
+            if write:
+                assert connection.in_transaction
+                assert connection.execute('SELECT revision FROM catalogs WHERE id = ?', (key,)).fetchone()[0] == 2
+                pause()
+
+    store._transaction = stop_before_commit
+else:
+    def stop_before_publish(snapshot):
+        assert snapshot.stats.revision == store.get_catalog(key).revision == 2
+        assert registry._users[key].stats.revision == 1
+        pause()
+
+    registry._publish = stop_before_publish
+
+registry.import_records(key, 1, parse_catalog(
+    b'[{"external_id":"one","source":"Shop A","title":"Replacement kettle"}]', 'json',
+), replace_existing=True)
+"""
+
+
+@pytest.mark.parametrize(("phase", "revision", "title"), [
+    ("before_commit", 1, "Original kettle"),
+    ("after_commit", 2, "Replacement kettle"),
+])
+def test_real_process_termination_recovers_sqlite_snapshot(tmp_path, phase, revision, title):
+    from catalog_import import parse_catalog
+    from web_catalogs import CatalogRegistry
+
+    path = tmp_path / "crash.sqlite3"
+    store = UserCatalogStore(path)
+    registry = CatalogRegistry({}, store, {})
+    key = registry.create("Crash test").catalog.id
+    seeded = registry.import_records(key, 0, parse_catalog(
+        b'[{"external_id":"one","source":"Shop A","title":"Original kettle"}]', "json",
+    ), replace_existing=False)
+    with subprocess.Popen([sys.executable, "-B", "-c", CRASH_WORKER, str(path), key, phase],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True) as child, ThreadPoolExecutor(max_workers=1) as pool:
+        ready = pool.submit(child.stdout.readline)
+        try:
+            assert ready.result(timeout=30).strip() == f"PAUSED {phase}"
+        finally:
+            child.kill()
+            child.wait(timeout=15)
+        assert child.returncode != 0
+
+    restored = CatalogRegistry({}, UserCatalogStore(path), {}).get(key)
+    assert restored.stats.revision == revision
+    offer, = restored.offers.values()
+    assert offer.title == title and offer.offer_id == seeded.added[0].offer_id
+    assert restored.engines["renorm"].catalog[offer.offer_id] == offer
