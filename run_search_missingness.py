@@ -91,9 +91,9 @@ def measure(clean, catalog, qrels, scorer, directory):
     return result, baseline_format, legacy_sha.hexdigest()
 
 
-def aggregate(runs):
+def aggregate(runs, scenarios=SCENARIOS):
     table = {}
-    for scenario in SCENARIOS:
+    for scenario in scenarios:
         group = [r["metrics"] for r in runs if r["scenario"] == scenario]
         table[scenario] = {}
         for method, metrics in group[0].items():

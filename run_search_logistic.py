@@ -58,9 +58,9 @@ def canonical_results(rows, qrels):
     }
 
 
-def compare(rows, clusters, baseline):
+def compare(rows, clusters, baseline, *, method=METHOD):
     ranks = [(row["ranking"][baseline]["first_relevant_rank"],
-              row["ranking"][METHOD]["first_relevant_rank"]) for row in rows.values()
+              row["ranking"][method]["first_relevant_rank"]) for row in rows.values()
              if row["candidate_recall_at_k"]]
     movements = {
         "improved": sum(new < old for old, new in ranks),
@@ -74,7 +74,7 @@ def compare(rows, clusters, baseline):
                               ("mrr5", "mrr_at_k", None)):
         deltas = {}
         for query, row in rows.items():
-            old, new = (row["ranking"][method][key] for method in (baseline, METHOD))
+            old, new = (row["ranking"][name][key] for name in (baseline, method))
             deltas[query] = new - old if cutoff is None else new[cutoff] - old[cutoff]
         paired[name] = mean(mean(deltas[q] for q in cluster) for cluster in clusters)
     found = len(ranks)
