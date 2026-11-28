@@ -122,6 +122,15 @@ $env:WEB_LOCAL_PORT = '8001'
 
 Історичний звіт ранньої перевірки пошукового конвеєра, який зафіксував 432 успішні тести на Python 3.12.10, доступний разом із контрольними сумами. [Історичний звіт](pipeline_validation.json)
 
+Для відтворення Task 10.3 потрібні локальні демонстраційні файли FPV і WDC validation та обидва перевірені frozen bundle. Команда нижче створює тимчасові SQLite і запускає один локальний Uvicorn. Запускайте прогони послідовно за подібного навантаження на ПК.
+
+```powershell
+.\.venv\Scripts\python.exe -B -X utf8 benchmark_user_catalogs.py --output tmp/task103-primary.json
+.\.venv\Scripts\python.exe -B -X utf8 benchmark_user_catalogs.py --output tmp/task103-repeat.json --reference tmp/task103-primary.json
+```
+
+`--reference` звіряє хеші синтетичних входів, вибір запитів, результати пошуку й ресурсні статуси. Часи та working set порівнюються описово. [Методика й результати](system_performance.md)
+
 ## Реалізовані можливості й обмеження
 
 Вебзастосунок відкриває демонстраційні FPV/WDC та власні каталоги зі SQLite. Веб і CLI використовують наявний TF-IDF retrieval, Fixed/Renormalization, фільтр джерел і перевірені локальні frozen-скорери. Користувацькі імпорти приймають канонічні CSV/JSON. Зовнішні ID та технічні характеристики відображаються як метадані.
