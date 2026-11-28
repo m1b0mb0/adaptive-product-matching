@@ -60,10 +60,11 @@ def test_noncanonical_config_cannot_load_official_bundle_from_a_copy(deployment,
         runtime.load_corrected_scorer("copy.json", project_root=deployment)
 
 
-def test_corrupt_bundle_rejected_before_deserialization(deployment, no_deserialization):
+@pytest.mark.parametrize("load", [runtime.load_corrected_scorer, runtime.load_logistic_scorer])
+def test_corrupt_bundle_rejected_before_deserialization(deployment, no_deserialization, load):
     (deployment / BUNDLE).write_bytes(b"damaged bundle")
     with pytest.raises(ValueError, match="bundle checksum mismatch"):
-        runtime.load_corrected_scorer(project_root=deployment)
+        load(project_root=deployment)
 
 
 def test_cli_reports_official_configuration_failure(deployment, no_deserialization, monkeypatch, capsys):
@@ -94,10 +95,31 @@ def test_loader_deserializes_snapshot_after_on_disk_bundle_replaced(deployment, 
     assert scorer.score_pairs([{}]).tolist() == [0.0]
 
 
-def test_python_version_mismatch_rejected_before_deserialization(deployment, no_deserialization, monkeypatch):
+@pytest.mark.parametrize("load", [runtime.load_corrected_scorer, runtime.load_logistic_scorer])
+def test_python_version_mismatch_rejected_before_deserialization(deployment, no_deserialization, monkeypatch, load):
     monkeypatch.setattr(runtime.platform, "python_version", lambda: "3.12.0")
     with pytest.raises(ValueError, match="Python version mismatch"):
-        runtime.load_corrected_scorer(project_root=deployment)
+        load(project_root=deployment)
+
+
+def test_logistic_requires_pinned_official_configuration(deployment, no_deserialization):
+    config = deployment / CONFIG
+    config.write_bytes(config.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="Official frozen configuration checksum mismatch"):
+        runtime.load_logistic_scorer(project_root=deployment)
+
+
+def test_logistic_checks_fitted_estimator_settings(deployment, monkeypatch):
+    original_load = joblib.load
+
+    def change_solver(stream):
+        bundle = original_load(stream)
+        bundle["logistic"]._fitted_model().set_params(solver="saga")
+        return bundle
+
+    monkeypatch.setattr(joblib, "load", change_solver)
+    with pytest.raises(ValueError, match="logistic estimator settings mismatch"):
+        runtime.load_logistic_scorer(project_root=deployment)
 
 
 @pytest.mark.parametrize("dependency", ["scikit-learn", "joblib"])

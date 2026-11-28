@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.special import expit
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from matching import FIELDS, FeatureExtractor
@@ -62,6 +63,26 @@ def forbid_fit(*args, **kwargs):
 def guard_text_fit(monkeypatch):
     monkeypatch.setattr(TfidfVectorizer, "fit", forbid_fit)
     monkeypatch.setattr(TfidfVectorizer, "fit_transform", forbid_fit)
+
+
+def test_frozen_logistic_uses_historical_features_and_coefficients():
+    from final_evaluation import no_fit
+    from frozen_v1_runtime import load_logistic_scorer
+    from logistic_baseline import DESIGN_FEATURE_NAMES
+
+    assert DESIGN_FEATURE_NAMES == (
+        "similarity_title", "similarity_description", "similarity_brand", "similarity_identifier",
+        "available_title", "available_description", "available_brand", "available_identifier",
+    )
+    config = json.loads(CONFIG.read_bytes())
+    lr = config["full_train_fit"]["logistic"]
+    matrix = np.array([REFERENCE[case][0] for case in CASES], dtype=float)
+    design = np.column_stack((np.nan_to_num(matrix), ~np.isnan(matrix)))
+    expected = expit(design @ np.array(lr["coefficients"]) + lr["intercept"])
+    with no_fit():
+        scorer = load_logistic_scorer()
+        scores = scorer.score_pairs(list(CASES.values()))
+    np.testing.assert_allclose(scores, expected, rtol=0, atol=1e-14)
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Load the original corrected scorer for the application runtime."""
+"""Load the original frozen scorers for the application runtime."""
 from __future__ import annotations
 
 import hashlib
@@ -25,6 +25,7 @@ from frozen_method_artifact import (
 )
 import logistic_baseline
 import matching
+from search_system import FrozenLogisticPairScorer
 
 
 _OFFICIAL_CONFIG = Path("docs/final_method/frozen_configuration.json")
@@ -67,6 +68,15 @@ def _verify_fitted_components(config: dict, bundle: dict) -> None:
         raise ValueError("Invalid frozen logistic model")
     if logistic.metadata() != expected["logistic"]:
         raise ValueError("Frozen logistic metadata mismatch")
+    params = logistic._fitted_model().get_params()
+    settings = expected["logistic"]
+    keys = ("C", "class_weight", "solver", "max_iter", "random_state")
+    # The pinned sklearn uses l1_ratio=0 for L2. "deprecated" is its
+    # default penalty parameter sentinel, which is present in the frozen fit.
+    if (any(params[key] != settings[key] for key in keys)
+            or params["penalty"] != "deprecated" or params["l1_ratio"] != 0.0
+            or not params["fit_intercept"]):
+        raise ValueError("Frozen logistic estimator settings mismatch")
 
     vectorizers = expected["representation"]["vectorizers"]
     if extractor.vectorizers.keys() != vectorizers.keys():
@@ -81,6 +91,31 @@ def _verify_fitted_components(config: dict, bundle: dict) -> None:
                 or hashlib.sha256(vocabulary).hexdigest() != reference["vocabulary_sha256"]
                 or hashlib.sha256(vectorizer.idf_.tobytes()).hexdigest() != reference["idf_sha256"]):
             raise ValueError(f"Frozen TF-IDF fitted state mismatch: {field}")
+
+
+def _load_pinned_bundle(config: dict, bundle_path: Path, bundle_hash: str) -> tuple[
+    adaptive_corrected.FrozenCorrectedScorer, dict
+]:
+    _verify_runtime(config["provenance"])
+    bundle = _load_verified_bundle(bundle_path, bundle_hash)
+    scorer = _scorer_from_bundle(config, bundle, _train_digest(config))
+    try:
+        _verify_fitted_components(config, bundle)
+    except (KeyError, AttributeError, TypeError) as error:
+        raise ValueError(f"Invalid frozen fitted components: {error}") from error
+    return scorer, bundle
+
+
+def load_logistic_scorer(*, project_root: str | Path | None = None) -> FrozenLogisticPairScorer:
+    """Load LR and its TRAIN extractor from the pinned official v1 bundle."""
+    root = Path(__file__).resolve().parent if project_root is None else Path(project_root).resolve()
+    path = _inside_root(root, root / _OFFICIAL_CONFIG, "Configuration path")
+    payload = _read_configuration(path)
+    if hashlib.sha256(payload).hexdigest() != _OFFICIAL_CONFIG_SHA256:
+        raise ValueError("Official frozen configuration checksum mismatch")
+    config = _parse_configuration(payload)
+    _, bundle = _load_pinned_bundle(config, *_bundle_reference(config, root))
+    return FrozenLogisticPairScorer(bundle["extractor"], bundle["logistic"])
 
 
 def load_corrected_scorer(
@@ -107,11 +142,5 @@ def load_corrected_scorer(
             raise ValueError("Official frozen configuration checksum mismatch")
         return _load_strict_corrected_scorer(config, root, (bundle_path, bundle_hash))
 
-    _verify_runtime(config["provenance"])
-    bundle = _load_verified_bundle(bundle_path, bundle_hash)
-    scorer = _scorer_from_bundle(config, bundle, _train_digest(config))
-    try:
-        _verify_fitted_components(config, bundle)
-    except (KeyError, AttributeError, TypeError) as error:
-        raise ValueError(f"Invalid frozen fitted components: {error}") from error
+    scorer, _ = _load_pinned_bundle(config, bundle_path, bundle_hash)
     return scorer
