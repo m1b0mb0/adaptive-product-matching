@@ -111,6 +111,7 @@ def search_payload(catalog: dict[str, ProductOffer], query_id: str, *,
 
 def render_console(payload: dict) -> str:
     query, retrieval, ranking = payload["query"], payload["retrieval"], payload["ranking"]
+    score_label = "Оцінка відповідності" if ranking["method"] == "b10" else "Подібність"
     lines = [f"Каталог: {payload['catalog_size']} пропозицій.",
              f"Запит: {query['offer_id']} | {query['title'] or '(назва відсутня)'}",
              f"Джерело запиту: {query['source'] or 'невідоме'}",
@@ -123,7 +124,7 @@ def render_console(payload: dict) -> str:
         lines.extend(["", f"{index}. {offer['title'] or '(назва відсутня)'} [{offer['offer_id']}]",
                       f"   Джерело: {offer['source'] or 'невідоме'}",
                       f"   URL: {offer['url'] or 'відсутній'}",
-                      f"   Подібність: {row['similarity_score']:.6f}; TF-IDF retrieval: {row['retrieval_score']:.6f}"])
+                      f"   {score_label}: {row['similarity_score']:.6f}; TF-IDF retrieval: {row['retrieval_score']:.6f}"])
         attributes = {"brand": offer["brand"], **offer["technical_attributes"]}
         for key in ("price", "priceCurrency", "price_uah", "record_status"):
             if key in offer["attributes"]:
@@ -148,7 +149,7 @@ def main(argv=None) -> None:
     parser.add_argument("--query-id", required=True, help="offer_id пропозиції з каталогу")
     parser.add_argument("--candidate-k", type=int, default=20)
     parser.add_argument("--top", "--top-k", type=int, default=5)
-    parser.add_argument("--method", choices=("fixed", "renorm", "adaptive-corrected"), default="renorm")
+    parser.add_argument("--method", choices=("fixed", "renorm", "adaptive-corrected", "b10"), default="renorm")
     parser.add_argument("--method-config", type=Path, help="Frozen configuration for adaptive-corrected")
     parser.add_argument("--other-stores-only", "--other-sources-only", action="store_true")
     parser.add_argument("--json", action="store_true", dest="json_output")
@@ -168,6 +169,14 @@ def main(argv=None) -> None:
         if args.method == "adaptive-corrected":
             from frozen_v1_runtime import load_corrected_scorer
             pair_scorer = load_corrected_scorer(args.method_config, project_root=PROJECT_DIRECTORY)
+        elif args.method == "b10":
+            from adaptive_lr_runtime import B10_BUNDLE_ENV, load_b10_scorer
+            try:
+                pair_scorer = load_b10_scorer()
+            except FileNotFoundError as error:
+                raise ValueError(f"Пакет B10 або його конфігурація відсутні. Перевірте {B10_BUNDLE_ENV}.") from error
+            except (ValueError, OSError) as error:
+                raise ValueError(f"Не вдалося завантажити перевірену модель B10. {error}") from error
         payload = search_payload(catalog, args.query_id, method=args.method,
                                  candidate_k=args.candidate_k, top_k=args.top,
                                  other_stores_only=args.other_stores_only,

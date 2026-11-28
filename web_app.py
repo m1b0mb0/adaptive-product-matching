@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from adaptive_lr_runtime import AdaptiveLRCompatibilityError, load_b10_scorer
 from frozen_v1_runtime import load_corrected_scorer
 from matching import norm
 from product_catalog import ProductOffer, load_fpv_catalog, load_wdc_catalog
@@ -31,6 +32,7 @@ METHODS = {
     "renorm": "Renormalization",
     "fixed": "Fixed Weighted",
     "adaptive-corrected": "Adaptive corrected v1",
+    "b10": "Навчений адаптивний пошук (ML)",
 }
 TECHNICAL_LABELS = {
     "family_model": "Серія / модель",
@@ -48,6 +50,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     engines: dict[str, dict[str, SearchEngine]] = {}
     unavailable: dict[str, str] = {}
+    b10_error = ""
     for key, (_, env_name, default_path, load_catalog) in CATALOGS.items():
         path = Path(os.environ.get(env_name) or ROOT / default_path)
         try:
@@ -71,8 +74,25 @@ async def lifespan(app: FastAPI):
                 methods["adaptive-corrected"] = SearchEngine(
                     methods["renorm"].catalog, method="adaptive-corrected", pair_scorer=scorer,
                 )
+        try:
+            scorer = load_b10_scorer()
+        except FileNotFoundError as error:
+            logger.warning("B10 is unavailable: %s", error)
+            b10_error = "Файл пакета B10 або його конфігурація відсутні."
+        except AdaptiveLRCompatibilityError as error:
+            logger.warning("B10 is unavailable: %s", error)
+            b10_error = "Поточні версії Python або бібліотек несумісні з пакетом B10."
+        except (ValueError, OSError) as error:
+            logger.warning("B10 is unavailable: %s", error)
+            b10_error = "Пакет B10 не пройшов перевірку цілісності або сумісності."
+        else:
+            for methods in engines.values():
+                methods["b10"] = SearchEngine(
+                    methods["renorm"].catalog, method="b10", pair_scorer=scorer,
+                )
     app.state.engines = engines
     app.state.unavailable = unavailable
+    app.state.b10_error = b10_error
     yield
 
 
@@ -153,6 +173,7 @@ def index(
     request: Request,
     catalog: Literal["fpv", "wdc"] | None = None,
     q: Annotated[str, Query(max_length=256)] = "",
+    method: str = "",
 ):
     engines = request.app.state.engines
     selected = catalog or next(iter(engines), None)
@@ -167,6 +188,7 @@ def index(
                                     offer.title.casefold(), offer.offer_id))
     return render(
         request, "index.html", catalogs=CATALOGS, selected=selected, q=q,
+        method="b10" if method == "b10" else "",
         unavailable=request.app.state.unavailable, offers=matches[:LOOKUP_LIMIT],
         count=len(offers), match_count=len(matches),
     )
@@ -179,7 +201,7 @@ def search(
     offer_id: Annotated[str, Query(min_length=1, max_length=256)],
     q: Annotated[str, Query(max_length=256)] = "",
     run: bool = False,
-    method: Literal["renorm", "fixed", "adaptive-corrected"] = "renorm",
+    method: Literal["renorm", "fixed", "adaptive-corrected", "b10"] = "renorm",
     candidate_k: Annotated[int, Query(ge=1, le=100)] = 20,
     top_k: Annotated[int, Query(ge=1, le=20)] = 5,
     other_sources_only: bool = False,
@@ -206,8 +228,12 @@ def search(
     source_filter = bool(source) and any(norm(other.source) not in {"", source}
                                          for other in offers.values())
     message, status, results = "", 200, None
+    b10_error = request.app.state.b10_error
     if method not in methods:
-        message, status = "Обраний метод зараз недоступний.", 400
+        message = f"Навчений адаптивний пошук недоступний. {b10_error}" if method == "b10" else (
+            "Обраний метод зараз недоступний."
+        )
+        status = 400
         method = "renorm"
     elif top_k > candidate_k:
         message, status = "Кількість результатів має бути не більшою за кількість кандидатів.", 400
@@ -229,6 +255,7 @@ def search(
     return render(
         request, "search.html", status, catalog=catalog, catalog_name=CATALOGS[catalog][0],
         offer=offer, q=q, methods=methods, method=method, results=results, message=message,
+        b10_error=b10_error,
         candidate_k=candidate_k, top_k=top_k, source_filter=source_filter,
         other_sources_only=other_sources_only, results_url=results_url,
     )

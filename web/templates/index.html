@@ -5,6 +5,7 @@
   <p>Оберіть товар із локального каталогу й знайдіть схожі пропозиції за його назвою та доступними атрибутами.</p>
 </div>
 <div class="workspace">
+  {% set method_query = {'method': 'b10'} if method == 'b10' else {} %}
   <aside class="panel catalog-panel" aria-labelledby="catalog-title">
     <h2 id="catalog-title">Каталоги</h2>
     <nav class="catalog-list" aria-label="Вибір каталогу">
@@ -14,7 +15,7 @@
           <span>{{ name }}</span><small>{{ unavailable[key] }}</small>
         </div>
       {% else %}
-        <a class="catalog-option" href="{{ url_for('index').include_query_params(catalog=key) }}"
+        <a class="catalog-option" href="{{ url_for('index').include_query_params(catalog=key, **method_query) }}"
            {% if selected == key %}aria-current="page"{% endif %}>
           <span>{{ name }}</span>
           {% if selected == key %}<small>Пропозицій у каталозі: {{ count }}</small>{% endif %}
@@ -28,6 +29,7 @@
     {% if count %}
       <form action="{{ url_for('index') }}" method="get">
         <input type="hidden" name="catalog" value="{{ selected }}">
+        {% if method == 'b10' %}<input type="hidden" name="method" value="b10">{% endif %}
         <label for="lookup">Назва або ID пропозиції</label>
         <div class="lookup-form">
           <input type="search" id="lookup" name="q" value="{{ q }}" maxlength="256"
@@ -43,7 +45,7 @@
         <ul class="offer-list">
           {% for offer in offers %}
           <li>
-            <a class="offer-link" href="{{ url_for('search').include_query_params(catalog=selected, offer_id=offer.offer_id, q=q) }}">
+            <a class="offer-link" href="{{ url_for('search').include_query_params(catalog=selected, offer_id=offer.offer_id, q=q, **method_query) }}">
               <span>
                 <strong>{{ offer.title or 'Назва відсутня' }}</strong>
                 <small>{{ offer.offer_id }}{% if offer.source %} · {{ offer.source }}{% endif %}</small>

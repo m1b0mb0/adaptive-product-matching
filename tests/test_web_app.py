@@ -9,6 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import web_app
+from adaptive_lr_runtime import AdaptiveLRCompatibilityError, load_b10_scorer
+from final_evaluation import no_fit
 from fpv_dataset import OFFER_COLUMNS
 from frozen_v1_runtime import load_corrected_scorer
 from matching import FeatureExtractor
@@ -18,6 +20,7 @@ from search_system import SearchEngine
 
 @pytest.fixture
 def paths(tmp_path, monkeypatch):
+    monkeypatch.delenv("B10_BUNDLE_PATH", raising=False)
     fpv_path = tmp_path / "offers.csv"
     with fpv_path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=[*OFFER_COLUMNS, "label", "qrels"])
@@ -52,6 +55,7 @@ def paths(tmp_path, monkeypatch):
         raise FileNotFoundError("fixture without bundle")
 
     monkeypatch.setattr(web_app, "load_corrected_scorer", missing_bundle)
+    monkeypatch.setattr(web_app, "load_b10_scorer", missing_bundle)
     return fpv_path, wdc_path
 
 
@@ -226,10 +230,12 @@ def test_rejects_comparison_outside_current_results(client, overrides, status):
     assert "compare-table" not in response.text
 
 
-@pytest.mark.parametrize("method", ["renorm", "fixed", "adaptive-corrected"])
+@pytest.mark.parametrize("method", ["renorm", "fixed", "adaptive-corrected", "b10"])
 def test_comparison_navigation_preserves_search_scores(paths, monkeypatch, method):
     if method == "adaptive-corrected":
         monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
+    if method == "b10":
+        monkeypatch.setattr(web_app, "load_b10_scorer", load_b10_scorer)
     params = {
         "catalog": "fpv", "offer_id": "A", "q": "ROBO & 0802", "run": "true",
         "method": method, "candidate_k": "3", "top_k": "2", "other_sources_only": "true",
@@ -256,3 +262,59 @@ def test_comparison_navigation_preserves_search_scores(paths, monkeypatch, metho
         unfiltered = client.get("/search", params=params | {"other_sources_only": "false"})
         expected_order = engine.search("A", candidate_k=3, top_k=2)
         assert len(expected_order) == 2 and unfiltered.context["results"] == expected_order
+        if method == "b10":
+            assert "Оцінка відповідності" in results.text and "Оцінка відповідності" in compare.text
+            picker = client.get(unescape(re.search(r'class="back" href="([^"]+)"', results.text)[1]))
+            assert picker.context["method"] == "b10"
+            wdc_href = unescape(re.search(r'class="catalog-option" href="([^"]*catalog=wdc[^"]*)"', picker.text)[1])
+            wdc = client.get(wdc_href)
+            offer_href = unescape(re.search(r'class="offer-link" href="([^"]+)"', wdc.text)[1])
+            selected = client.get(offer_href)
+            assert selected.context["method"] == "b10"
+            assert 'value="b10" selected' in selected.text
+
+
+@pytest.mark.parametrize(("error", "hint"), [
+    (FileNotFoundError("fixture"), "відсутні"),
+    (ValueError("fixture"), "цілісності"),
+    (AdaptiveLRCompatibilityError("fixture"), "несумісні"),
+])
+def test_b10_failure_preserves_other_engines(paths, monkeypatch, error, hint):
+    def unavailable():
+        raise error
+
+    monkeypatch.setattr(web_app, "load_b10_scorer", unavailable)
+    monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
+    params = {"catalog": "wdc", "offer_id": "W1", "run": True}
+    with TestClient(web_app.app) as http:
+        response = http.get("/search", params=params | {"method": "b10"})
+        assert response.status_code == 400
+        assert hint in response.context["message"]
+        assert response.context["results"] is None and "fixture" not in response.text
+        assert 'value="b10"' not in response.text
+        for method in ("renorm", "fixed", "adaptive-corrected"):
+            working = http.get("/search", params=params | {"method": method})
+            assert working.status_code == 200 and working.context["results"]
+
+
+def test_parallel_b10_and_other_methods_reuse_engines_and_bundle(paths, monkeypatch):
+    loaded = []
+
+    def load_once():
+        scorer = load_b10_scorer()
+        loaded.append(scorer)
+        return scorer
+
+    monkeypatch.setattr(web_app, "load_b10_scorer", load_once)
+    monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
+    with TestClient(web_app.app) as http, no_fit():
+        engines = web_app.app.state.engines
+        assert len(loaded) == 1 and all(m["b10"].pair_scorer is loaded[0] for m in engines.values())
+        params = [{"catalog": c, "offer_id": q, "method": m, "run": True}
+                  for c, q in (("fpv", "A"), ("wdc", "W1")) for m in engines[c]]
+        expected = [http.get("/search", params=p).context["results"] for p in params]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            responses = list(pool.map(lambda p: http.get("/search", params=p), params * 3))
+        assert all(r.status_code == 200 for r in responses)
+        assert [r.context["results"] for r in responses] == expected * 3
+        assert len(loaded) == 1 and web_app.app.state.engines is engines

@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+import adaptive_lr_runtime as runtime
 import search_cli
+from final_evaluation import no_fit
 from fpv_dataset import OFFER_COLUMNS
 from product_catalog import ProductOffer, load_fpv_catalog
 from search_system import SearchEngine
@@ -56,6 +58,44 @@ def test_cli_fpv_json_runs_without_candidates_and_separates_search_stages(tmp_pa
     assert set(("retrieval_score", "similarity_score")) <= result.keys()
     assert payload["verification"] == {"matches_confirmed": False,
                                        "search_metrics_computed": False, "gold_labels_used": False}
+
+
+def test_cli_b10_uses_verified_copy_and_preserves_the_json_contract(tmp_path, monkeypatch, capsys):
+    bundle = tmp_path / "trusted-copy.joblib"
+    bundle.write_bytes((runtime.ROOT / runtime.BUNDLE).read_bytes())
+    monkeypatch.setenv(runtime.B10_BUNDLE_ENV, str(bundle))
+    path = fpv_file(tmp_path)
+    with no_fit():
+        expected = runtime.load_adaptive_scorers()["B10"]
+        assert runtime.load_b10_scorer().method == "B10"
+    catalog = load_fpv_catalog(path)
+    reference = SearchEngine(catalog, method="logistic", pair_scorer=expected).search(
+        "A", candidate_k=3, top_k=2,
+    )
+    command = ["--catalog-format", "fpv", "--catalog", str(path), "--query-id", "A",
+               "--candidate-k", "3", "--top", "2", "--method", "b10", "--json"]
+    search_cli.main(command)
+    first = json.loads(capsys.readouterr().out)
+    search_cli.main(command)
+    assert json.loads(capsys.readouterr().out) == first
+    assert first["ranking"]["method"] == "b10"
+    assert [r["offer"]["offer_id"] for r in first["ranking"]["results"]] == [r.offer.offer_id for r in reference]
+    assert [r["similarity_score"] for r in first["ranking"]["results"]] == [r.similarity_score for r in reference]
+    assert all(r["feature_similarities"] is None for r in first["ranking"]["results"])
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_cli_b10_explains_unavailable_pinned_bundle(tmp_path, monkeypatch, capsys, damaged):
+    path = tmp_path / "unavailable.joblib"
+    if damaged:
+        path.write_bytes(b"corrupt")
+    monkeypatch.setenv(runtime.B10_BUNDLE_ENV, str(path))
+    with pytest.raises(SystemExit) as result:
+        search_cli.main(["--format", "fpv", "--catalog", str(fpv_file(tmp_path)), "--query-id", "A",
+                         "--method", "b10", "--json"])
+    captured = capsys.readouterr()
+    assert result.value.code == 2 and not captured.out
+    assert ("checksum mismatch" if damaged else runtime.B10_BUNDLE_ENV) in captured.err
 
 
 @pytest.mark.parametrize(("query_id", "candidate_count"), [("A", 1), ("D", 0)])

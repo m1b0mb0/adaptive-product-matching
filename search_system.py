@@ -155,12 +155,13 @@ class SearchEngine:
 
     def __init__(self, catalog: Mapping[str, ProductOffer], method: str = "renorm", *,
                  pair_scorer: PairScorer | None = None) -> None:
-        if method not in {"fixed", "renorm", "logistic", "adaptive-corrected"}:
-            raise ValueError("Search method must be fixed, renorm, logistic, or adaptive-corrected")
-        if method in {"logistic", "adaptive-corrected"} and pair_scorer is None:
+        external_methods = {"logistic", "adaptive-corrected", "b10"}
+        if method not in {"fixed", "renorm"} | external_methods:
+            raise ValueError("Search method must be fixed, renorm, logistic, adaptive-corrected, or b10")
+        if method in external_methods and pair_scorer is None:
             raise ValueError(f"{method} search requires an already-fitted pair_scorer")
-        if method not in {"logistic", "adaptive-corrected"} and pair_scorer is not None:
-            raise ValueError("pair_scorer is only supported with logistic or adaptive-corrected")
+        if method not in external_methods and pair_scorer is not None:
+            raise ValueError("pair_scorer is only supported with logistic, adaptive-corrected, or b10")
         if pair_scorer is not None and not callable(getattr(pair_scorer, "score_pairs", None)):
             raise ValueError("pair_scorer must implement score_pairs")
         self.catalog = _catalog_snapshot(catalog)
