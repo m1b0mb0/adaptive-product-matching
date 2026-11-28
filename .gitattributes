@@ -39,3 +39,4 @@
 # Published byte-for-byte copies of search experiment JSON summaries.
 /docs/search_system/wdc_missingness_summary.json text eol=lf
 /docs/search_system/wdc_frozen_logistic_summary.json text eol=lf
+/docs/search_system/wdc_adaptive_lr_summary.json text eol=lf
