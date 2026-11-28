@@ -17,6 +17,7 @@ data/raw/
 data/external/
 data/processed/
 data/interim/
+data/user_catalogs/
 results/
 artifacts/
 tmp/
