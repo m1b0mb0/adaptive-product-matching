@@ -41,3 +41,8 @@
 /docs/search_system/wdc_frozen_logistic_summary.json text eol=lf
 /docs/search_system/wdc_adaptive_lr_summary.json text eol=lf
 /docs/search_system/wdc_search_adaptive_lr_summary.json text eol=lf
+
+# Byte-pinned Abt-Buy protocol, data manifest, and evaluation summary.
+/docs/search_system/abt_buy_evaluation_protocol.md text eol=lf
+/docs/search_system/abt_buy_dataset_summary.json text eol=lf
+/docs/search_system/abt_buy_evaluation_summary.json text eol=lf
