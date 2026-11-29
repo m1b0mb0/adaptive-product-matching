@@ -51,3 +51,6 @@
 /docs/search_system/catalog_adaptive_lr_inputs.json text eol=lf
 /docs/search_system/catalog_adaptive_lr_protocol.md text eol=lf
 /docs/search_system/catalog_adaptive_lr_development_summary.json text eol=lf
+/docs/search_system/amazon_google_inputs.json text eol=lf
+/docs/search_system/catalog_adaptive_lr_external_protocol.md text eol=lf
+/docs/search_system/catalog_adaptive_lr_external_summary.json text eol=lf

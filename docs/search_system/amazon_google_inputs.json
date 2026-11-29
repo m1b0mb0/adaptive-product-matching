@@ -1,0 +1,278 @@
+{
+  "archive_bytes": 904417,
+  "archive_sha256": "fcd72e223d51ce5b0d6b1d68034a438ba95cf2940431e209a57910b067cc4811",
+  "archive_url": "https://dbs.uni-leipzig.de/files/datasets/Amazon-GoogleProducts.zip",
+  "artifacts": {
+    "amazon_1.json": {
+      "bytes": 1434948,
+      "sha256": "77a207b78a473ce817aa7c6ae4fa3c86734271c9daaaaead9c94480a47824945"
+    },
+    "google_1.json": {
+      "bytes": 873911,
+      "sha256": "02f8753f6632c9a6ad8092e17639dc65d1893dfbfe081b743452c01636aa764c"
+    },
+    "google_2.json": {
+      "bytes": 512956,
+      "sha256": "98f358e9b8211e3cebc67384564aa05b70932fc0983ab1e438aae15b2d9f0725"
+    },
+    "qrels.json": {
+      "bytes": 238641,
+      "sha256": "7fe383067ce9b0f86d462cf864e5aaf797a28174dfca1d89f59fb1c4cd6b2745"
+    },
+    "research_catalog.json": {
+      "bytes": 3893705,
+      "sha256": "90bf356c9325be8807671a39895dbd9938da911387688cad708f3301a5c310dc"
+    }
+  },
+  "gold": {
+    "by_source": {
+      "Amazon.com": {
+        "0": 250,
+        "1": 969,
+        "2": 116,
+        "3": 14,
+        "4": 13,
+        "5": 1
+      },
+      "Google Products": {
+        "0": 1935,
+        "1": 1282,
+        "2": 9
+      }
+    },
+    "directed_qrels": 2600,
+    "duplicate_rows": 0,
+    "partners": {
+      "0": 2185,
+      "1": 2251,
+      "2": 125,
+      "3": 14,
+      "4": 13,
+      "5": 1
+    },
+    "queries": 2404,
+    "rows": 1300,
+    "unique_pairs": 1300,
+    "without_qrels": 2185
+  },
+  "import_limits": {
+    "brand": 128,
+    "currency": 3,
+    "description": 4096,
+    "external_id": 128,
+    "price": 32,
+    "source": 128,
+    "title": 512,
+    "url": 2048
+  },
+  "members": {
+    "Amazon.csv": {
+      "bytes": 1853189,
+      "columns": [
+        "id",
+        "title",
+        "description",
+        "manufacturer",
+        "price"
+      ],
+      "encoding": "cp1252",
+      "rows": 1363,
+      "sha256": "cabc0379070c595eca65c4a69c77b3267b97f8a81b303e77115b52e6e534e65f",
+      "zip_timestamp": [
+        2010,
+        9,
+        30,
+        17,
+        12,
+        30
+      ]
+    },
+    "Amzon_GoogleProducts_perfectMapping.csv": {
+      "bytes": 102234,
+      "columns": [
+        "idAmazon",
+        "idGoogleBase"
+      ],
+      "encoding": "ascii",
+      "rows": 1300,
+      "sha256": "885eda7da34ed00809975d34452800e7fbde9ef0540fb60474a18dca15fa4fe7",
+      "zip_timestamp": [
+        2010,
+        9,
+        30,
+        17,
+        34,
+        46
+      ]
+    },
+    "GoogleProducts.csv": {
+      "bytes": 1070774,
+      "columns": [
+        "id",
+        "name",
+        "description",
+        "manufacturer",
+        "price"
+      ],
+      "encoding": "cp1252",
+      "rows": 3226,
+      "sha256": "18fbec453670e40e0969fdaffe71e92ba62a24c49b0c8341fe4621e70e402e3f",
+      "zip_timestamp": [
+        2010,
+        9,
+        30,
+        17,
+        16,
+        0
+      ]
+    }
+  },
+  "offers": 4589,
+  "overlaps": {
+    "abt_buy": {
+      "brand_identifier": 0,
+      "full": 0,
+      "identifier": 3,
+      "title": 0,
+      "title_brand": 0
+    },
+    "medium_train": {
+      "brand_identifier": 0,
+      "full": 0,
+      "identifier": 1,
+      "title": 0,
+      "title_brand": 0
+    },
+    "seen_validation": {
+      "brand_identifier": 0,
+      "full": 0,
+      "identifier": 1,
+      "title": 0,
+      "title_brand": 0
+    },
+    "small_train": {
+      "brand_identifier": 0,
+      "full": 0,
+      "identifier": 1,
+      "title": 0,
+      "title_brand": 0
+    },
+    "unseen_development": {
+      "brand_identifier": 0,
+      "full": 0,
+      "identifier": 0,
+      "title": 0,
+      "title_brand": 0
+    }
+  },
+  "profiles": {
+    "Amazon.com": {
+      "duplicate_card_groups": 0,
+      "duplicate_card_offers": 0,
+      "duplicate_normalized_text_groups": 0,
+      "duplicate_normalized_text_offers": 0,
+      "manufacturer_placeholders": {},
+      "max_lengths": {
+        "brand": 45,
+        "description": 19263,
+        "external_id": 10,
+        "price": 9,
+        "source": 10,
+        "title": 144
+      },
+      "missing": {
+        "brand": 0,
+        "description": 115,
+        "external_id": 0,
+        "price": 0,
+        "source": 0,
+        "title": 0
+      },
+      "over_limits": {
+        "brand": 0,
+        "description": 124,
+        "external_id": 0,
+        "price": 0,
+        "source": 0,
+        "title": 0
+      },
+      "price_formats": {
+        "decimal": 1363
+      },
+      "price_other_examples": [],
+      "raw_missing_manufacturer": 0,
+      "rows": 1363
+    },
+    "Google Products": {
+      "duplicate_card_groups": 92,
+      "duplicate_card_offers": 232,
+      "duplicate_normalized_text_groups": 100,
+      "duplicate_normalized_text_offers": 285,
+      "manufacturer_placeholders": {},
+      "max_lengths": {
+        "brand": 31,
+        "description": 253,
+        "external_id": 62,
+        "price": 12,
+        "source": 15,
+        "title": 228
+      },
+      "missing": {
+        "brand": 2994,
+        "description": 191,
+        "external_id": 0,
+        "price": 0,
+        "source": 0,
+        "title": 0
+      },
+      "over_limits": {
+        "brand": 0,
+        "description": 0,
+        "external_id": 0,
+        "price": 0,
+        "source": 0,
+        "title": 0
+      },
+      "price_formats": {
+        "decimal": 3164,
+        "other": 62
+      },
+      "price_other_examples": [
+        "10.25 gbp",
+        "107.01 gbp",
+        "11325.58 gbp",
+        "1157.21 gbp",
+        "128.69 gbp",
+        "13.1 gbp",
+        "135.34 gbp",
+        "14.51 gbp",
+        "14.86 gbp",
+        "14.95 gbp",
+        "1413.42 gbp",
+        "1471.93 gbp"
+      ],
+      "raw_missing_manufacturer": 2994,
+      "rows": 3226
+    }
+  },
+  "reference_offers": {
+    "abt_buy": 2173,
+    "medium_train": 1500,
+    "seen_validation": 1000,
+    "small_train": 1000,
+    "unseen_development": 500
+  },
+  "reference_wdc_inputs": {
+    "additional_archive": "data/external/task12/val_pair.zip",
+    "additional_archive_sha256": "15bb323e9aff4771be1baaeb048c9b6ef7459446ccbadca61cc9cb1272cb4143",
+    "additional_url": "https://data.dws.informatik.uni-mannheim.de/largescaleproductcorpus/data/wdc-products/val_pair.zip",
+    "nested_sha256": "49c945061135688c85bcf9f839924f1f9fe791ebaa93ab8e9b53db31434cdff5",
+    "nested_zip": "80pair_addvalid.zip",
+    "seen_sha256": "892e8d39cc8230dce5039a4bded16be1237d5c5c37b94a37404226d349ef3df8",
+    "small_sha256": "1915a92de76ddbf63a6c4d7ff3162df98f505033a8ad12ee7072b78b083d77c6",
+    "train_archive": "data/external/80pair.zip",
+    "train_archive_sha256": "b2044939cee5ea6f12148a2f3551508de3cb77660dfc91767c44daaf9d8a9c4a",
+    "train_member": "wdcproducts80cc20rnd000un_train_medium.json.gz",
+    "train_sha256": "b02249e1843957ebe7f25022a086a6614974eeb310f8428a1c79f957e98c8c22"
+  }
+}
