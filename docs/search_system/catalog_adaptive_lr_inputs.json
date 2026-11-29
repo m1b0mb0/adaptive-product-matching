@@ -1,0 +1,598 @@
+{
+  "available_additional": {
+    "wdcproducts80cc20rnd050un_valid_large.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "989e4b520e3e27706ea94830a8d185f7f943358832035c2fbfda7ee8257d6332",
+      "labels": {
+        "0": 4000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 66,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 18,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 32,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 4500,
+      "sha256": "6776e3e7d8ed56f3e422df11fd25ffe0b1deb4d92e0c36d60dd4905f65ef79f6"
+    },
+    "wdcproducts80cc20rnd050un_valid_medium.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "e22d7e46fd484d87202f1c01d4a2f57290b1e4f41e906858e3e27edd51409eb2",
+      "labels": {
+        "0": 3000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 60,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 18,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 30,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 3500,
+      "sha256": "3a6dd0380facfdc4b5349225f2c3108866d6db288454c34820d254960adbac76"
+    },
+    "wdcproducts80cc20rnd050un_valid_small.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "48bbd7012d2f904c3a86cb56aa919446f05b8911083058cbfd987ec7c4bcfd9a",
+      "labels": {
+        "0": 2000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 55,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 14,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 27,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 2500,
+      "sha256": "b28fabeb40ee8b74cbee8b5ee54c9ed33fe586eadd167336a7744ff2596669f7"
+    },
+    "wdcproducts80cc20rnd100un_valid_large.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "989e4b520e3e27706ea94830a8d185f7f943358832035c2fbfda7ee8257d6332",
+      "labels": {
+        "0": 4000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 66,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 18,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 32,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 4500,
+      "sha256": "8b3d5e2b584d8df37d3978fd173b6792d6f9efa664dd5a04c008c56171200210"
+    },
+    "wdcproducts80cc20rnd100un_valid_medium.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "e22d7e46fd484d87202f1c01d4a2f57290b1e4f41e906858e3e27edd51409eb2",
+      "labels": {
+        "0": 3000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 60,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 18,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 30,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 3500,
+      "sha256": "5069fd7aafeec05388d25039c65ea4f6fe77278aa1d40616744e1e81fccbdaa9"
+    },
+    "wdcproducts80cc20rnd100un_valid_small.json.gz": {
+      "cluster_overlap": 250,
+      "clusters": 500,
+      "jsonl_sha256": "48bbd7012d2f904c3a86cb56aa919446f05b8911083058cbfd987ec7c4bcfd9a",
+      "labels": {
+        "0": 2000,
+        "1": 500
+      },
+      "offers": 1000,
+      "overlap": {
+        "medium_train": {
+          "canonical_pairs": 55,
+          "cluster_ids": 250,
+          "offer_ids": 167,
+          "text_signatures": 167,
+          "title_signatures": 167
+        },
+        "seen_validation": {
+          "canonical_pairs": 14,
+          "cluster_ids": 250,
+          "offer_ids": 95,
+          "text_signatures": 95,
+          "title_signatures": 95
+        },
+        "small_train": {
+          "canonical_pairs": 27,
+          "cluster_ids": 250,
+          "offer_ids": 110,
+          "text_signatures": 110,
+          "title_signatures": 110
+        }
+      },
+      "pairs": 2500,
+      "sha256": "b66f53fd502cb8ecee18cfe38196edbadc93bcab05f0f1f52fd5c14741f9ab22"
+    }
+  },
+  "dev_catalog": 500,
+  "dev_cluster_map_sha256": "65851159cc601b6aecceb22eb8069a523aaff7576104b593415067e188af50fd",
+  "dev_overlap": {
+    "medium_train": {
+      "canonical_pairs": 0,
+      "cluster_ids": 0,
+      "offer_ids": 0,
+      "text_signatures": 0,
+      "title_signatures": 0
+    },
+    "seen_validation": {
+      "canonical_pairs": 0,
+      "cluster_ids": 0,
+      "offer_ids": 0,
+      "text_signatures": 0,
+      "title_signatures": 0
+    },
+    "small_train": {
+      "canonical_pairs": 0,
+      "cluster_ids": 0,
+      "offer_ids": 0,
+      "text_signatures": 0,
+      "title_signatures": 0
+    }
+  },
+  "dev_rows_sha256": "67df3c76b7c1b8332b0893b8e953e8618285d744470993e4fe0e1718abe19c61",
+  "dev_selected": {
+    "both_present_pairs_by_field": {
+      "brand": 216,
+      "description": 790,
+      "price": 1076,
+      "priceCurrency": 1050,
+      "title": 1225
+    },
+    "cluster_labeled_pairs": 1225,
+    "conflicting_label_pairs": 0,
+    "duplicate_canonical_pairs": 0,
+    "duplicate_direct_pairs": 0,
+    "duplicate_pair_ids": 0,
+    "duplicate_rows": 0,
+    "explicit_pair_ids": 1225,
+    "hard_negative_counts": {
+      "false": 239,
+      "true": 736
+    },
+    "inconsistent_offer_payloads": 0,
+    "label_cluster_mismatches": 0,
+    "labels": {
+      "0": 975,
+      "1": 250
+    },
+    "missing_counts_by_pair_side": {
+      "brand": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 765,
+          "null": 765
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 787,
+          "null": 787
+        }
+      },
+      "description": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 253,
+          "null": 253
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 264,
+          "null": 264
+        }
+      },
+      "price": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 67,
+          "null": 67
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 93,
+          "null": 93
+        }
+      },
+      "priceCurrency": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 85,
+          "null": 85
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 108,
+          "null": 108
+        }
+      },
+      "title": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 0,
+          "null": 0
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 0,
+          "null": 0
+        }
+      }
+    },
+    "missing_rates_by_pair_side": {
+      "brand": {
+        "left": 0.62449,
+        "right": 0.642449
+      },
+      "description": {
+        "left": 0.206531,
+        "right": 0.21551
+      },
+      "price": {
+        "left": 0.054694,
+        "right": 0.075918
+      },
+      "priceCurrency": {
+        "left": 0.069388,
+        "right": 0.088163
+      },
+      "title": {
+        "left": 0.0,
+        "right": 0.0
+      }
+    },
+    "missing_rates_by_unique_offer": {
+      "brand": 0.638,
+      "description": 0.222,
+      "price": 0.062,
+      "priceCurrency": 0.08,
+      "title": 0.0
+    },
+    "negative_hard_flag_present": 975,
+    "observed_negative_hard_rate": 0.7548717948717949,
+    "pair_id_mismatches": 0,
+    "pairs": 1225,
+    "positive_hard_flag_true": 0,
+    "reversed_pair_groups": 0,
+    "schema_keys": [
+      "brand_left",
+      "brand_right",
+      "cluster_id_left",
+      "cluster_id_right",
+      "description_left",
+      "description_right",
+      "id_left",
+      "id_right",
+      "is_hard_negative",
+      "label",
+      "pair_id",
+      "priceCurrency_left",
+      "priceCurrency_right",
+      "price_left",
+      "price_right",
+      "title_left",
+      "title_right"
+    ],
+    "schema_keysets": 1,
+    "self_pairs": 0,
+    "unique_clusters": 250,
+    "unique_offers": 500
+  },
+  "directed_qrels": 500,
+  "eligible_queries": 500,
+  "historical_test_metadata": {
+    "reference": "docs/validation_data_audit.json",
+    "same_clusters": true,
+    "same_offers": true,
+    "same_text": true,
+    "validated_subset": true
+  },
+  "known_partners_histogram": {
+    "1": 500
+  },
+  "medium_train": {
+    "both_present_pairs_by_field": {
+      "brand": 781,
+      "description": 3551,
+      "price": 5211,
+      "priceCurrency": 4900,
+      "title": 6000
+    },
+    "cluster_labeled_pairs": 6000,
+    "conflicting_label_pairs": 0,
+    "duplicate_canonical_pairs": 0,
+    "duplicate_direct_pairs": 0,
+    "duplicate_pair_ids": 0,
+    "duplicate_rows": 0,
+    "explicit_pair_ids": 6000,
+    "hard_negative_counts": {
+      "false": 1500,
+      "true": 3000
+    },
+    "inconsistent_offer_payloads": 0,
+    "label_cluster_mismatches": 0,
+    "labels": {
+      "0": 4500,
+      "1": 1500
+    },
+    "missing_counts_by_pair_side": {
+      "brand": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 3931,
+          "null": 3931
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 3913,
+          "null": 3913
+        }
+      },
+      "description": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 1432,
+          "null": 1432
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 1439,
+          "null": 1439
+        }
+      },
+      "price": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 419,
+          "null": 419
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 421,
+          "null": 421
+        }
+      },
+      "priceCurrency": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 600,
+          "null": 600
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 587,
+          "null": 587
+        }
+      },
+      "title": {
+        "left": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 0,
+          "null": 0
+        },
+        "right": {
+          "absent_key": 0,
+          "blank": 0,
+          "missing": 0,
+          "null": 0
+        }
+      }
+    },
+    "missing_rates_by_pair_side": {
+      "brand": {
+        "left": 0.655167,
+        "right": 0.652167
+      },
+      "description": {
+        "left": 0.238667,
+        "right": 0.239833
+      },
+      "price": {
+        "left": 0.069833,
+        "right": 0.070167
+      },
+      "priceCurrency": {
+        "left": 0.1,
+        "right": 0.097833
+      },
+      "title": {
+        "left": 0.0,
+        "right": 0.0
+      }
+    },
+    "missing_rates_by_unique_offer": {
+      "brand": 0.648,
+      "description": 0.24,
+      "price": 0.068667,
+      "priceCurrency": 0.096667,
+      "title": 0.0
+    },
+    "negative_hard_flag_present": 4500,
+    "observed_negative_hard_rate": 0.6666666666666666,
+    "pair_id_mismatches": 0,
+    "pairs": 6000,
+    "positive_hard_flag_true": 0,
+    "reversed_pair_groups": 0,
+    "schema_keys": [
+      "brand_left",
+      "brand_right",
+      "cluster_id_left",
+      "cluster_id_right",
+      "description_left",
+      "description_right",
+      "id_left",
+      "id_right",
+      "is_hard_negative",
+      "label",
+      "pair_id",
+      "priceCurrency_left",
+      "priceCurrency_right",
+      "price_left",
+      "price_right",
+      "title_left",
+      "title_right"
+    ],
+    "schema_keysets": 1,
+    "self_pairs": 0,
+    "unique_clusters": 500,
+    "unique_offers": 1500
+  },
+  "medium_vs_seen": {
+    "canonical_pairs": 0,
+    "cluster_ids": 500,
+    "offer_ids": 0,
+    "text_signatures": 0,
+    "title_signatures": 0
+  },
+  "medium_vs_small": {
+    "canonical_pairs": 1119,
+    "cluster_ids": 500,
+    "offer_ids": 1000,
+    "text_signatures": 1000,
+    "title_signatures": 1000
+  },
+  "medium_vs_small_pairs_by_label": {
+    "0": 619,
+    "1": 500
+  },
+  "qrels_sha256": "96e7e97085aef028c89ad6af3ac1b09f30224a924535eda855f4242538a9154c",
+  "selected_full_unseen_file": false,
+  "selected_member": "wdcproducts80cc20rnd050un_valid_medium.json.gz",
+  "source": {
+    "additional_archive": "data/external/task12/val_pair.zip",
+    "additional_archive_sha256": "15bb323e9aff4771be1baaeb048c9b6ef7459446ccbadca61cc9cb1272cb4143",
+    "additional_url": "https://data.dws.informatik.uni-mannheim.de/largescaleproductcorpus/data/wdc-products/val_pair.zip",
+    "nested_sha256": "49c945061135688c85bcf9f839924f1f9fe791ebaa93ab8e9b53db31434cdff5",
+    "nested_zip": "80pair_addvalid.zip",
+    "seen_sha256": "892e8d39cc8230dce5039a4bded16be1237d5c5c37b94a37404226d349ef3df8",
+    "small_sha256": "1915a92de76ddbf63a6c4d7ff3162df98f505033a8ad12ee7072b78b083d77c6",
+    "train_archive": "data/external/80pair.zip",
+    "train_archive_sha256": "b2044939cee5ea6f12148a2f3551508de3cb77660dfc91767c44daaf9d8a9c4a",
+    "train_member": "wdcproducts80cc20rnd000un_train_medium.json.gz",
+    "train_sha256": "b02249e1843957ebe7f25022a086a6614974eeb310f8428a1c79f957e98c8c22"
+  }
+}
