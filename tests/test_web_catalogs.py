@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 import web_app
 import web_catalogs
 from adaptive_lr_runtime import load_b10_scorer
+from ca_b10_runtime import load_ca_b10_model
 from final_evaluation import no_fit
 from frozen_v1_runtime import load_corrected_scorer
 from product_catalog import offer_to_pair
@@ -118,6 +119,7 @@ def test_user_catalog_all_methods_compare_with_original_frozen_scores(paths, mon
 
     monkeypatch.setattr(web_app, "load_b10_scorer", checked_loader("b10", load_b10_scorer))
     monkeypatch.setattr(web_app, "load_corrected_scorer", checked_loader("adaptive-corrected", load_corrected_scorer))
+    monkeypatch.setattr(web_app, "load_ca_b10_model", load_ca_b10_model)
     monkeypatch.setenv("WEB_LOCAL_PORT", "8000")
     with TestClient(web_app.app, base_url=ORIGIN) as http:
         scorer = loaded["b10"]
@@ -150,6 +152,11 @@ def test_user_catalog_all_methods_compare_with_original_frozen_scores(paths, mon
                     assert result.context["results"] == expected
                     assert f"{expected[0].similarity_score:.6f}" in result.text
                     assert scorer.score_pairs([offer_to_pair(snapshot.offers[query], snapshot.offers[other])])[0] == expected[0].similarity_score
+                if method == "ca-b10":
+                    assert result.context["results"] == snapshot.engines[method].rank_candidates(
+                        snapshot.offers[query], snapshot.engines["renorm"].retrieve(query, 7, other_sources_only=True)
+                    )
+                    assert "Оцінка відповідності" in result.text
                 link = compare_link(result)
                 assert parse_qs(urlsplit(link).query)["revision"] == ["2"]
                 compare = http.get(link)
@@ -166,6 +173,44 @@ def test_user_catalog_all_methods_compare_with_original_frozen_scores(paths, mon
         for name, (vec, vocabulary, idf) in vocab.items():
             assert extractor.vectorizers[name] is vec and vec.vocabulary_ == vocabulary
             assert (vec.idf_ == idf).all()
+
+
+def test_ca_b10_is_catalog_local_and_rebuilt_only_on_publish_and_restart(paths, monkeypatch):
+    loaded = []
+
+    def load():
+        model = load_ca_b10_model()
+        loaded.append(model)
+        return model
+
+    monkeypatch.setattr(web_app, "load_ca_b10_model", load)
+    monkeypatch.setenv("WEB_LOCAL_PORT", "8000")
+    with TestClient(web_app.app, base_url=ORIGIN) as http:
+        registry = web_app.app.state.catalogs
+        catalog_id, query, _ = seeded(http)
+        previous = registry.get(catalog_id).engines["ca-b10"]
+        demo = registry.demos["fpv"].engines["ca-b10"]
+        assert previous.pair_scorer.model is demo.pair_scorer.model is loaded[0]
+        assert previous.extractor is not demo.extractor
+        assert len(loaded) == 1
+        assert upload(http, catalog_id, json.dumps([SECOND]), 2, replace_existing=True).status_code == 200
+        assert registry.get(catalog_id).engines["ca-b10"] is previous
+        assert upload(http, catalog_id, json.dumps([REPLACEMENT]), 2, replace_existing=True).status_code == 200
+        published = registry.get(catalog_id).engines["ca-b10"]
+        assert published.extractor is not previous.extractor
+        assert published.pair_scorer.model is loaded[0]
+        assert registry.demos["fpv"].engines["ca-b10"] is demo
+        params = search_params(catalog_id, query, "ca-b10")
+        with no_fit(), ThreadPoolExecutor(max_workers=3) as workers:
+            replies = list(workers.map(lambda _: http.get("/search", params=params), range(3)))
+            assert all(r.status_code == 200 and r.context["results"] == replies[0].context["results"] for r in replies)
+        expected = replies[0].context["results"]
+
+    with TestClient(web_app.app, base_url=ORIGIN) as http:
+        rebuilt = web_app.app.state.catalogs.get(catalog_id).engines["ca-b10"]
+        assert rebuilt.pair_scorer.model is loaded[1] and len(loaded) == 2
+        with no_fit():
+            assert http.get("/search", params=params).context["results"] == expected
 
 
 def test_noop_keeps_engines_full_update_and_stale_comparison(client, monkeypatch):
@@ -385,11 +430,11 @@ def test_indexing_keeps_previous_revision_available_and_serializes_writers(clien
     reached_build, reached_competitor, finish = Event(), Event(), Event()
     original_build = web_catalogs.build_snapshot
 
-    def wait_build(catalog, *args):
+    def wait_build(catalog, *args, **kwargs):
         if catalog.id == catalog_id and catalog.revision == 3:
             reached_build.set()
             assert finish.wait(10)
-        return original_build(catalog, *args)
+        return original_build(catalog, *args, **kwargs)
 
     monkeypatch.setattr(web_catalogs, "build_snapshot", wait_build)
     method_name = "import_records" if competitor == "import" else "delete"
@@ -471,6 +516,7 @@ def test_full_lifecycle_preserves_results_across_lifespans(paths, monkeypatch):
     monkeypatch.setenv("WEB_LOCAL_PORT", "8000")
     monkeypatch.setattr(web_app, "load_b10_scorer", load_b10_scorer)
     monkeypatch.setattr(web_app, "load_corrected_scorer", load_corrected_scorer)
+    monkeypatch.setattr(web_app, "load_ca_b10_model", load_ca_b10_model)
 
     def all_methods(http, key, query, expected_other):
         results = {}

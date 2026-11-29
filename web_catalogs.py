@@ -7,6 +7,8 @@ from dataclasses import dataclass, replace
 from threading import Lock
 from types import MappingProxyType
 
+from sklearn.linear_model import LogisticRegression
+
 from catalog_import import ImportRecord
 from matching import norm
 from product_catalog import ProductOffer
@@ -61,6 +63,7 @@ def unavailable_snapshot(catalog: Catalog, notice: str, stats: CatalogStats | No
 def build_snapshot(
     catalog: Catalog, offers: dict[str, ProductOffer], stats: CatalogStats,
     scorers: Mapping[str, PairScorer], rows: Sequence[StoredOffer] = (),
+    *, ca_b10_model: LogisticRegression | None = None,
 ) -> CatalogSnapshot:
     engines: dict[str, SearchEngine] = {}
     notice = EMPTY
@@ -73,6 +76,8 @@ def build_snapshot(
             engines = {"renorm": renorm, "fixed": SearchEngine(offers, method="fixed")}
             engines.update({method: SearchEngine(offers, method=method, pair_scorer=scorer)
                             for method, scorer in scorers.items()})
+            if ca_b10_model is not None:
+                engines["ca-b10"] = SearchEngine(offers, method="ca-b10", ca_b10_model=ca_b10_model)
     return CatalogSnapshot(catalog, MappingProxyType(offers),
                            MappingProxyType({row.offer_id: row.record.external_id for row in rows}),
                            stats, MappingProxyType(engines), notice)
@@ -81,11 +86,12 @@ def build_snapshot(
 class CatalogRegistry:
     def __init__(
         self, demos: dict[str, CatalogSnapshot], store: UserCatalogStore | None,
-        scorers: Mapping[str, PairScorer],
+        scorers: Mapping[str, PairScorer], *, ca_b10_model: LogisticRegression | None = None,
     ):
         self.demos = MappingProxyType(demos)
         self._store = store
         self._scorers = scorers
+        self._ca_b10_model = ca_b10_model
         self._writers = Lock()
         self._publication = Lock()
         self._users: dict[str, CatalogSnapshot] = {}
@@ -101,7 +107,8 @@ class CatalogRegistry:
                 try:
                     metadata, rows, stats = store.read_snapshot(catalog.id)
                     offers = {row.offer_id: row.record.to_offer(row.offer_id) for row in rows}
-                    self._users[catalog.id] = build_snapshot(metadata, offers, stats, scorers, rows)
+                    self._users[catalog.id] = build_snapshot(metadata, offers, stats, scorers, rows,
+                                                            ca_b10_model=ca_b10_model)
                 except Exception:
                     # Corrupt rows or an unexpected indexing failure are isolated to this catalog.
                     logger.exception("Could not restore catalog %s", catalog.id)
@@ -175,7 +182,8 @@ class CatalogRegistry:
 
             metadata = replace(plan.catalog, revision=plan.stats.revision)
             try:
-                snapshot = build_snapshot(metadata, plan.offers, plan.stats, self._scorers, plan.proposed)
+                snapshot = build_snapshot(metadata, plan.offers, plan.stats, self._scorers, plan.proposed,
+                                          ca_b10_model=self._ca_b10_model)
             except Exception as error:
                 logger.exception("Could not index import for %s", catalog_id)
                 raise SnapshotBuildError("Не вдалося побудувати пошуковий знімок. Імпорт не збережено.") from error

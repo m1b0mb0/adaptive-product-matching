@@ -10,10 +10,14 @@ from dataclasses import asdict
 import hashlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from matching import norm
 from product_catalog import ProductOffer, load_fpv_catalog, load_wdc_catalog
 from search_system import PairScorer, SearchEngine
+
+if TYPE_CHECKING:
+    from sklearn.linear_model import LogisticRegression
 
 WDC_TRAIN_NAME = "wdcproducts80cc20rnd000un_train_small.json.gz"
 PROJECT_DIRECTORY = Path(__file__).resolve().parent
@@ -82,9 +86,10 @@ def verify_wdc_train(path: str | Path) -> None:
 def search_payload(catalog: dict[str, ProductOffer], query_id: str, *,
                    method: str = "renorm", candidate_k: int = 20, top_k: int = 5,
                    other_stores_only: bool = False,
-                   pair_scorer: PairScorer | None = None) -> dict:
+                   pair_scorer: PairScorer | None = None,
+                   ca_b10_model: LogisticRegression | None = None) -> dict:
     """Use one candidate pool for ranking and for the retrieval payload."""
-    engine = SearchEngine(catalog, method=method, pair_scorer=pair_scorer)
+    engine = SearchEngine(catalog, method=method, pair_scorer=pair_scorer, ca_b10_model=ca_b10_model)
     candidates = engine.retrieve(query_id, candidate_k=candidate_k,
                                  other_sources_only=other_stores_only)
     results = engine.rank_candidates(engine.catalog[query_id], candidates, top_k=top_k)
@@ -111,7 +116,7 @@ def search_payload(catalog: dict[str, ProductOffer], query_id: str, *,
 
 def render_console(payload: dict) -> str:
     query, retrieval, ranking = payload["query"], payload["retrieval"], payload["ranking"]
-    score_label = "Оцінка відповідності" if ranking["method"] == "b10" else "Подібність"
+    score_label = "Оцінка відповідності" if ranking["method"] in {"b10", "ca-b10"} else "Подібність"
     lines = [f"Каталог: {payload['catalog_size']} пропозицій.",
              f"Запит: {query['offer_id']} | {query['title'] or '(назва відсутня)'}",
              f"Джерело запиту: {query['source'] or 'невідоме'}",
@@ -149,7 +154,7 @@ def main(argv=None) -> None:
     parser.add_argument("--query-id", required=True, help="offer_id пропозиції з каталогу")
     parser.add_argument("--candidate-k", type=int, default=20)
     parser.add_argument("--top", "--top-k", type=int, default=5)
-    parser.add_argument("--method", choices=("fixed", "renorm", "adaptive-corrected", "b10"), default="renorm")
+    parser.add_argument("--method", choices=("fixed", "renorm", "adaptive-corrected", "b10", "ca-b10"), default="renorm")
     parser.add_argument("--method-config", type=Path, help="Frozen configuration for adaptive-corrected")
     parser.add_argument("--other-stores-only", "--other-sources-only", action="store_true")
     parser.add_argument("--json", action="store_true", dest="json_output")
@@ -166,6 +171,7 @@ def main(argv=None) -> None:
         else:
             catalog = load_fpv_catalog(path)
         pair_scorer = None
+        ca_b10_model = None
         if args.method == "adaptive-corrected":
             from frozen_v1_runtime import load_corrected_scorer
             pair_scorer = load_corrected_scorer(args.method_config, project_root=PROJECT_DIRECTORY)
@@ -177,10 +183,19 @@ def main(argv=None) -> None:
                 raise ValueError(f"Пакет B10 або його конфігурація відсутні. Перевірте {B10_BUNDLE_ENV}.") from error
             except (ValueError, OSError) as error:
                 raise ValueError(f"Не вдалося завантажити перевірену модель B10. {error}") from error
+        elif args.method == "ca-b10":
+            from ca_b10_runtime import CA_B10_BUNDLE_ENV, load_ca_b10_model
+
+            try:
+                ca_b10_model = load_ca_b10_model()
+            except FileNotFoundError as error:
+                raise ValueError(f"Пакет CA-B10 або його маніфест відсутній. Перевірте {CA_B10_BUNDLE_ENV}.") from error
+            except (ValueError, OSError) as error:
+                raise ValueError(f"Не вдалося завантажити перевірену модель CA-B10. {error}") from error
         payload = search_payload(catalog, args.query_id, method=args.method,
                                  candidate_k=args.candidate_k, top_k=args.top,
                                  other_stores_only=args.other_stores_only,
-                                 pair_scorer=pair_scorer)
+                                 pair_scorer=pair_scorer, ca_b10_model=ca_b10_model)
     except (ValueError, OSError) as error:
         parser.exit(2, f"Помилка пошуку: {error}\n")
     payload["catalog_format"] = args.catalog_format

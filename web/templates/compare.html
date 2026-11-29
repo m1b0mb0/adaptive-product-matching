@@ -6,9 +6,9 @@
   <a class="back back-to-results" href="{{ results_url }}">← До результатів</a>
   <h1>Порівняння пропозицій</h1>
   <div class="compare-score"><span>{{ method_names[method] }}</span>
-    <strong>{{ 'Оцінка відповідності' if method == 'b10' else 'Подібність' }} {{ "%.6f"|format(result.similarity_score) }}</strong>
+    <strong>{{ 'Оцінка відповідності' if method in ('b10', 'ca-b10') else 'Подібність' }} {{ "%.6f"|format(result.similarity_score) }}</strong>
   </div>
-  <p>{{ 'Оцінка B10 визначає порядок видачі цього методу.' if method == 'b10' else 'Оцінка подібності підказує, які пропозиції варто переглянути.' }} Позначки в таблиці описують наявність і збіг записів.</p>
+  <p>{{ 'Оцінка відповідності визначає порядок видачі цього методу.' if method in ('b10', 'ca-b10') else 'Оцінка подібності підказує, які пропозиції варто переглянути.' }} Позначки в таблиці описують наявність і збіг записів.</p>
 </div>
 <div class="panel compare-panel">
   <table class="compare-table">

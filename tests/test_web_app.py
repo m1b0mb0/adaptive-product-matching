@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import web_app
+from ca_b10_runtime import CAB10CompatibilityError, load_ca_b10_model
 from adaptive_lr_runtime import AdaptiveLRCompatibilityError, load_b10_scorer
 from final_evaluation import no_fit
 from fpv_dataset import OFFER_COLUMNS
@@ -57,6 +58,7 @@ def paths(tmp_path, monkeypatch):
 
     monkeypatch.setattr(web_app, "load_corrected_scorer", missing_bundle)
     monkeypatch.setattr(web_app, "load_b10_scorer", missing_bundle)
+    monkeypatch.setattr(web_app, "load_ca_b10_model", missing_bundle)
     return fpv_path, wdc_path
 
 
@@ -64,6 +66,40 @@ def paths(tmp_path, monkeypatch):
 def client(paths):
     with TestClient(web_app.app) as browser:
         yield browser
+
+
+def test_ca_b10_can_be_selected_in_demo_and_kept_on_back_navigation(paths, monkeypatch):
+    monkeypatch.setattr(web_app, "load_ca_b10_model", load_ca_b10_model)
+    with TestClient(web_app.app) as browser:
+        view = web_app.app.state.catalogs.demos["fpv"]
+        query = next(iter(view.offers))
+        page = browser.get("/search", params={"catalog": "fpv", "offer_id": query,
+                                               "method": "ca-b10", "run": True})
+        assert page.status_code == 200 and 'value="ca-b10" selected' in page.text
+        assert page.context["results"] == view.engines["ca-b10"].search(query)
+        picker = browser.get("/", params={"catalog": "fpv", "method": "ca-b10"})
+        assert picker.context["method"] == "ca-b10" and "method=ca-b10" in picker.text
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("private/path"), CAB10CompatibilityError("private/path"),
+                                   ValueError("private/path")])
+def test_ca_b10_failure_is_isolated_and_reports_no_filesystem_path(paths, monkeypatch, error):
+    def fail():
+        raise error
+
+    monkeypatch.setattr(web_app, "load_ca_b10_model", fail)
+    monkeypatch.setattr(web_app, "load_b10_scorer", load_b10_scorer)
+    with TestClient(web_app.app) as browser:
+        view = web_app.app.state.catalogs.demos["fpv"]
+        query = next(iter(view.offers))
+        params = {"catalog": "fpv", "offer_id": query, "run": True}
+        requested = browser.get("/search", params=params | {"method": "ca-b10"})
+        assert requested.status_code == 400 and requested.context["results"] is None
+        assert 'value="ca-b10"' not in requested.text and "private/path" not in requested.text
+        assert "CA-B10 недоступна" in requested.text
+        assert set(view.engines) == {"renorm", "fixed", "b10"}
+        default = browser.get("/search", params=params)
+        assert default.status_code == 200 and default.context["method"] == "renorm"
 
 
 def test_home_catalog_and_title_or_id_lookup(client):

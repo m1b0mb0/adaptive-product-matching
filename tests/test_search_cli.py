@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import adaptive_lr_runtime as runtime
+import ca_b10_runtime
 import search_cli
 from final_evaluation import no_fit
 from fpv_dataset import OFFER_COLUMNS
@@ -96,6 +97,33 @@ def test_cli_b10_explains_unavailable_pinned_bundle(tmp_path, monkeypatch, capsy
     captured = capsys.readouterr()
     assert result.value.code == 2 and not captured.out
     assert ("checksum mismatch" if damaged else runtime.B10_BUNDLE_ENV) in captured.err
+
+
+def test_cli_ca_b10_uses_verified_catalog_extractor(tmp_path, monkeypatch, capsys):
+    path = fpv_file(tmp_path)
+    bundle = tmp_path / "trusted-ca-copy.joblib"
+    bundle.write_bytes((ca_b10_runtime.ROOT / ca_b10_runtime.BUNDLE).read_bytes())
+    monkeypatch.setenv(ca_b10_runtime.CA_B10_BUNDLE_ENV, str(bundle))
+    search_cli.main(["--format", "fpv", "--catalog", str(path), "--query-id", "A",
+                     "--method", "ca-b10", "--other-sources-only", "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ranking"]["method"] == "ca-b10"
+    assert payload["ranking"]["results"][0]["offer"]["offer_id"] == "B"
+    assert payload["ranking"]["results"][0]["feature_similarities"] is None
+    assert payload["verification"]["gold_labels_used"] is False
+    assert payload["ranking"]["results"] == search_cli.search_payload(
+        load_fpv_catalog(path), "A", method="ca-b10", other_stores_only=True,
+        ca_b10_model=ca_b10_runtime.load_ca_b10_model(),
+    )["ranking"]["results"]
+
+
+def test_cli_ca_b10_does_not_fallback_to_another_method(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv(ca_b10_runtime.CA_B10_BUNDLE_ENV, str(tmp_path / "missing.joblib"))
+    with pytest.raises(SystemExit) as result:
+        search_cli.main(["--format", "fpv", "--catalog", str(fpv_file(tmp_path)), "--query-id", "A",
+                         "--method", "ca-b10", "--json"])
+    captured = capsys.readouterr()
+    assert result.value.code == 2 and not captured.out and ca_b10_runtime.CA_B10_BUNDLE_ENV in captured.err
 
 
 @pytest.mark.parametrize(("query_id", "candidate_count"), [("A", 1), ("D", 0)])

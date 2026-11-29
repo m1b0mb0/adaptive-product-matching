@@ -3,7 +3,7 @@
 {% block title %}Пошук відповідностей · Адаптивний пошук{% endblock %}
 {% block content %}
 <div class="intro search-intro">
-  {% set method_query = {'method': method} if snapshot.user_owned or method == 'b10' else {} %}
+  {% set method_query = {'method': method} if snapshot.user_owned or method in ('b10', 'ca-b10') else {} %}
   {% set comparison_query = {'revision': snapshot.catalog.revision} if snapshot.user_owned else {} %}
   <a class="back" href="{{ url_for('index').include_query_params(catalog=catalog, q=q, **method_query) }}">← До вибору товару</a>
   <h1>Пошук відповідностей</h1>
@@ -40,6 +40,11 @@
           {% else %}
           <p class="hint">Навчений адаптивний пошук недоступний. {{ b10_error }}</p>
           {% endif %}
+          {% if 'ca-b10' in methods %}
+          <p class="hint">CA-B10 використовує текстове представлення поточного каталогу та зафіксовану навчену модель.</p>
+          {% else %}
+          <p class="hint">CA-B10 недоступна. {{ ca_b10_error }}</p>
+          {% endif %}
         </div>
         <div class="limits">
           <div><label for="candidate-k">Кандидатів</label>
@@ -70,8 +75,8 @@
     {% elif not results %}
       <p class="empty">Схожих пропозицій за цими параметрами немає. Спробуйте змінити параметри або вибрати інший товар.</p>
     {% else %}
-      {% if method == 'b10' %}
-      <p class="score-note">Модель B10 · Оцінка відповідності від 0 до 1 впорядковує результати цього методу. Перевірте характеристики пропозицій у порівнянні.</p>
+      {% if method in ('b10', 'ca-b10') %}
+      <p class="score-note">{{ method_names[method] }} · Оцінка відповідності від 0 до 1 впорядковує результати. Перевірте характеристики пропозицій у порівнянні.</p>
       {% else %}
       <p class="score-note">{{ method_names[method] }} · Подібність від 0 до 1. Перевірте характеристики пропозицій у порівнянні.</p>
       {% endif %}
@@ -82,7 +87,7 @@
           <div class="result-content">
             <div class="result-title">
               <h3>{{ result.offer.title or 'Назва відсутня' }}</h3>
-              <div class="score"><small>{{ 'Оцінка відповідності' if method == 'b10' else 'Подібність' }}</small><strong>{{ "%.6f"|format(result.similarity_score) }}</strong></div>
+              <div class="score"><small>{{ 'Оцінка відповідності' if method in ('b10', 'ca-b10') else 'Подібність' }}</small><strong>{{ "%.6f"|format(result.similarity_score) }}</strong></div>
             </div>
             {{ fields(result.offer, external_ids.get(result.offer.offer_id)) }}
             <div class="result-actions">

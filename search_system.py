@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from numbers import Integral, Real
-from typing import Mapping, Protocol
+from typing import Mapping, Protocol, TYPE_CHECKING
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -19,6 +19,9 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from logistic_baseline import SimilarityLogisticRegression
 from matching import FIELDS, FeatureExtractor, evidence_scores, norm
 from product_catalog import ProductOffer, offer_to_pair
+
+if TYPE_CHECKING:
+    from sklearn.linear_model import LogisticRegression
 
 
 def _positive_integer(value: object, name: str) -> int:
@@ -149,15 +152,21 @@ class SearchEngine:
     ``renorm`` is a temporary existing baseline default, not a new method.
     Catalog-fit title/description IDF is an unsupervised demo representation;
     these scores are not directly comparable with historical fold-fit scores.
-    Optional logistic/corrected scorers use their own frozen training extractor.
+    Historical logistic/corrected scorers use their frozen training extractor.
+    CA-B10 uses a frozen estimator with the current catalog's representation.
     No thresholds, identity decisions, or accuracy metrics are computed.
     """
 
     def __init__(self, catalog: Mapping[str, ProductOffer], method: str = "renorm", *,
-                 pair_scorer: PairScorer | None = None) -> None:
+                 pair_scorer: PairScorer | None = None,
+                 ca_b10_model: LogisticRegression | None = None) -> None:
         external_methods = {"logistic", "adaptive-corrected", "b10"}
-        if method not in {"fixed", "renorm"} | external_methods:
-            raise ValueError("Search method must be fixed, renorm, logistic, adaptive-corrected, or b10")
+        if method not in {"fixed", "renorm", "ca-b10"} | external_methods:
+            raise ValueError("Search method must be fixed, renorm, logistic, adaptive-corrected, b10, or ca-b10")
+        if method == "ca-b10" and ca_b10_model is None:
+            raise ValueError("ca-b10 search requires an already-fitted CA-B10 model")
+        if method != "ca-b10" and ca_b10_model is not None:
+            raise ValueError("ca_b10_model is only supported with ca-b10")
         if method in external_methods and pair_scorer is None:
             raise ValueError(f"{method} search requires an already-fitted pair_scorer")
         if method not in external_methods and pair_scorer is not None:
@@ -173,6 +182,10 @@ class SearchEngine:
             self.extractor = FeatureExtractor().fit([
                 offer_to_pair(offer, offer) for offer in self.catalog.values()
             ])
+        if ca_b10_model is not None:
+            from adaptive_lr_runtime import AdaptiveLRPairScorer
+
+            self.pair_scorer = AdaptiveLRPairScorer(self.extractor, ca_b10_model, "B10")
 
     def retrieve(self, query_id: str, candidate_k: int = 20, *,
                  other_sources_only: bool = False) -> list[Candidate]:

@@ -20,6 +20,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from adaptive_lr_runtime import AdaptiveLRCompatibilityError, load_b10_scorer
+from ca_b10_runtime import CAB10CompatibilityError, load_ca_b10_model
 from catalog_import import FIELD_LENGTHS, MAX_FILE_BYTES, CatalogImportError, CatalogImportLimit, parse_catalog
 from frozen_v1_runtime import load_corrected_scorer
 from matching import norm
@@ -47,7 +48,8 @@ METHODS = {
     "renorm": "Renormalization",
     "fixed": "Fixed Weighted",
     "adaptive-corrected": "Adaptive corrected v1",
-    "b10": "Навчений адаптивний пошук (ML)",
+    "b10": "Історична B10",
+    "ca-b10": "CA-B10 · адаптивний пошук",
 }
 TECHNICAL_LABELS = {
     "family_model": "Серія / модель",
@@ -61,7 +63,7 @@ LOOKUP_LIMIT = 12
 CONTROL_BODY_LIMIT = 4096
 CATALOG_PATTERN = r"^(?:fpv|wdc|usr-[0-9a-f]{32})$"
 CATALOG_ID = Annotated[str, Query(pattern=CATALOG_PATTERN)]
-METHOD = Literal["renorm", "fixed", "adaptive-corrected", "b10"]
+METHOD = Literal["renorm", "fixed", "adaptive-corrected", "b10", "ca-b10"]
 MAX_REVISION = 2**63 - 1
 REVISION = Annotated[int, Field(ge=0, le=MAX_REVISION)]
 IMPORT_TYPES = {"text/csv": "csv", "application/json": "json"}
@@ -90,8 +92,20 @@ def load_scorers() -> tuple[dict[str, PairScorer], str]:
     return scorers, b10_error
 
 
-def load_registry() -> tuple[CatalogRegistry, str]:
+def load_registry() -> tuple[CatalogRegistry, str, str]:
     scorers, b10_error = load_scorers()
+    ca_b10_model, ca_b10_error = None, ""
+    try:
+        ca_b10_model = load_ca_b10_model()
+    except FileNotFoundError as error:
+        logger.warning("CA-B10 is unavailable: %s", error)
+        ca_b10_error = "Файл пакета CA-B10 або його маніфест відсутній."
+    except CAB10CompatibilityError as error:
+        logger.warning("CA-B10 is unavailable: %s", error)
+        ca_b10_error = "Поточне середовище несумісне з пакетом CA-B10."
+    except (ValueError, OSError) as error:
+        logger.warning("CA-B10 is unavailable: %s", error)
+        ca_b10_error = "Пакет CA-B10 не пройшов перевірку цілісності."
     demos: dict[str, CatalogSnapshot] = {}
     for key, (name, env_name, default_path, load_catalog) in CATALOGS.items():
         path = Path(os.environ.get(env_name) or ROOT / default_path)
@@ -100,7 +114,7 @@ def load_registry() -> tuple[CatalogRegistry, str]:
             offers = load_catalog(path)
             if not offers:
                 raise ValueError("Empty demonstration catalog")
-            demos[key] = build_snapshot(meta, offers, demo_stats(offers), scorers)
+            demos[key] = build_snapshot(meta, offers, demo_stats(offers), scorers, ca_b10_model=ca_b10_model)
         except FileNotFoundError:
             demos[key] = unavailable_snapshot(meta, "Локальний файл відсутній.")
         except (ValueError, OSError) as error:
@@ -112,7 +126,7 @@ def load_registry() -> tuple[CatalogRegistry, str]:
     except (CatalogSchemaError, sqlite3.Error, OSError):
         logger.exception("Could not open user catalog storage")
         store = None
-    return CatalogRegistry(demos, store, scorers), b10_error
+    return CatalogRegistry(demos, store, scorers, ca_b10_model=ca_b10_model), b10_error, ca_b10_error
 
 
 @asynccontextmanager
@@ -123,7 +137,7 @@ async def lifespan(app: FastAPI):
     suffix = f":{port}" if port != 80 else ""
     app.state.local_hosts = {f"127.0.0.1{suffix}", f"localhost{suffix}"}
     app.state.csrf = secrets.token_urlsafe(32)
-    app.state.catalogs, app.state.b10_error = await run_in_threadpool(load_registry)
+    app.state.catalogs, app.state.b10_error, app.state.ca_b10_error = await run_in_threadpool(load_registry)
     yield
 
 
@@ -400,7 +414,7 @@ def index(
     ]
     matches.sort(key=lambda offer: (not exact_id(offer),
                                     offer.title.casefold(), offer.offer_id))
-    keep_method = snapshot and (snapshot.user_owned or method == "b10")
+    keep_method = snapshot and (snapshot.user_owned or method in {"b10", "ca-b10"})
     return render(
         request, "index.html", selected=selected, q=q, catalog=selected,
         method=method if keep_method and method in METHODS else "", snapshots=catalogs,
@@ -450,12 +464,14 @@ def search(
                                          for other in offers.values())
     message, status, results = "", 200, None
     b10_error = request.app.state.b10_error
+    ca_b10_error = request.app.state.ca_b10_error
     if not methods:
         message, status = snapshot.notice, 409 if run else 200
     elif method not in methods:
-        message = f"Навчений адаптивний пошук недоступний. {b10_error}" if method == "b10" else (
-            "Обраний метод зараз недоступний."
-        )
+        message = {
+            "b10": f"Навчений адаптивний пошук недоступний. {b10_error}",
+            "ca-b10": f"CA-B10 недоступна. {ca_b10_error}",
+        }.get(method, "Обраний метод зараз недоступний.")
         status = 503 if snapshot.user_owned else 400
         method = "renorm"
     elif top_k > candidate_k:
@@ -479,7 +495,7 @@ def search(
     return render(
         request, "search.html", status, catalog=catalog, catalog_name=snapshot.catalog.name,
         offer=offer, q=q, methods=methods, method=method, results=results, message=message,
-        b10_error=b10_error, snapshot=snapshot, external_ids=snapshot.external_ids,
+        b10_error=b10_error, ca_b10_error=ca_b10_error, snapshot=snapshot, external_ids=snapshot.external_ids,
         candidate_k=candidate_k, top_k=top_k, source_filter=source_filter,
         other_sources_only=other_sources_only, results_url=results_url,
     )
