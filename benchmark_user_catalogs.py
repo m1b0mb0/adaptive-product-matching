@@ -301,7 +301,7 @@ def representation(snapshot, results):
 
 
 def measure_search(request, view):
-    assert tuple(sorted(view.engines)) == tuple(sorted(METHODS)), "All four verified modes are required"
+    assert tuple(sorted(view.engines)) == tuple(sorted(METHODS)), "All requested verified modes are required"
     ids = {external_id: offer_id for offer_id, external_id in view.external_ids.items()}
     ranked = sorted(ids, key=lambda id: sha256(f"{SEED}:query:{id}".encode()).digest())
     retriever = view.engines["renorm"]
@@ -424,7 +424,7 @@ def run_size(runtime, uvicorn, importer, workdir, size):
                                 "catalogs": importer.MAX_CATALOGS, "extra_record_per_catalog_http": 413,
                                 "2001_rows_http": 413, "extra_catalog_http": 413, "extra_record_global_http": 413,
                                 "working_set_bytes": working_set(), "sqlite_bytes": db.stat().st_size,
-                                "second_catalog_imports": max_imports, "ready_searches": 24}
+                                "second_catalog_imports": max_imports, "ready_searches": 2 * len(traces)}
         else:
             expect(request("POST", f"/catalogs/{key}/delete", canonical({"revision": len(batches)})), 204)
             report["working_set_after_delete_bytes"] = working_set()
@@ -432,7 +432,7 @@ def run_size(runtime, uvicorn, importer, workdir, size):
         with server(web, uvicorn, db, working_set) as (request, restart):
             assert verify_restart(request, web.app.state.catalogs.get(key), query_ids) == traces
             assert len(verify_restart(request, web.app.state.catalogs.get(second), query_ids)) == len(traces)
-            report["limits"]["restart"] = restart | {"searches_verified": 24}
+            report["limits"]["restart"] = restart | {"searches_verified": 2 * len(traces)}
             expect(request("POST", f"/catalogs/{key}/delete", canonical({"revision": len(batches)})), 204)
             report["working_set_after_delete_bytes"] = working_set()
     return report
@@ -449,7 +449,7 @@ def run_long(runtime, uvicorn, importer, workdir):
         assert accepted["payload_bytes"] == importer.MAX_FILE_BYTES
         view = web.app.state.catalogs.get(key)
         queries = [row["external_id"] for row in rows[:3]]
-        assert len(verify_restart(request, view, queries)) == 12
+        assert len(verify_restart(request, view, queries)) == len(queries) * len(METHODS)
         return {"data": profile_rows(rows), "data_sha256": digest(rows), "413_at_bytes": len(body) + 1,
                 "padding_bytes": padding, "sqlite_bytes": db.stat().st_size, "accepted_import": accepted}
 
@@ -472,12 +472,16 @@ def functional_signature(report):
 
 
 def main():
+    global METHODS
     import winreg
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="JSON output for this run")
     parser.add_argument("--reference", type=Path, help="Previous run for input and functional parity checks")
+    parser.add_argument("--include-ca-b10", action="store_true", help="Measure all five application methods")
     args = parser.parse_args()
+    if args.include_ca_b10:
+        METHODS = (*METHODS, "ca-b10")
     working_set, physical = memory_reader()
     before_imports = working_set()
     os.chdir(ROOT)
@@ -514,6 +518,13 @@ def main():
     os.environ.pop("B10_BUNDLE_PATH", None)
     with tempfile.TemporaryDirectory(prefix="benchmark-user-catalogs-") as scratch:
         directory = Path(scratch)
+        if args.include_ca_b10:
+            from ca_b10_runtime import BUNDLE, CA_B10_BUNDLE_ENV
+
+            bundle = Path(os.environ.get(CA_B10_BUNDLE_ENV) or BUNDLE)
+            report["ca_b10_bundle_sha256"] = sha256(bundle.read_bytes()).hexdigest()
+        else:
+            os.environ["CA_B10_BUNDLE_PATH"] = str(directory / "disabled.joblib")
         for size in SIZES:
             report["sizes"][size] = run_size(runtime, uvicorn, catalog_import, directory, size)
             print(f"{size}: import, query benchmarks, restart and resource checks completed", flush=True)
