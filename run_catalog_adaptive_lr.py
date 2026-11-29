@@ -126,11 +126,16 @@ class SharedPairFeatures:
         return self.features
 
 
-def evaluate(catalog, qrels, medium, ca, historical, *, queries=None, diagnostic=False):
+def evaluate(catalog, qrels, medium, ca, historical, *, queries=None, diagnostic=False, other_sources_only=False,
+             prepare_extractor=None):
     engines = {name: SearchEngine(catalog, name) for name in ("fixed", "renorm")}
-    cat = SharedPairFeatures(engines["renorm"].extractor)
-    medium_features = SharedPairFeatures(medium["extractor"])
-    historical_features = SharedPairFeatures(historical["A8"].extractor)
+
+    def features(extractor):
+        return SharedPairFeatures(prepare_extractor(extractor) if prepare_extractor else extractor)
+
+    cat = features(engines["renorm"].extractor)
+    medium_features = features(medium["extractor"])
+    historical_features = features(historical["A8"].extractor)
     for engine in engines.values():
         engine.extractor = cat
     scorers = {
@@ -145,7 +150,7 @@ def evaluate(catalog, qrels, medium, ca, historical, *, queries=None, diagnostic
     with no_fit():
         result = evaluate_search(catalog, sorted(catalog) if queries is None else queries, qrels, engines["fixed"].retriever,
                                  engines, candidate_k=CANDIDATE_K, hit_ks=(1, TOP_K), mrr_k=TOP_K,
-                                 other_sources_only=False, include_retrieval_scores=True)
+                                 other_sources_only=other_sources_only, include_retrieval_scores=True)
     return result
 
 
