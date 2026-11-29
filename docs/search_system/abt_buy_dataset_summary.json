@@ -1,0 +1,293 @@
+{
+  "archive": {
+    "bytes": 134745,
+    "license": "CC BY 4.0",
+    "name": "Abt-Buy.zip",
+    "sha256": "b9ff2937d97371b7a00b0a97033213bfbdee24e8f1a0718a41ea8364472a8ff8",
+    "url": "https://dbs.uni-leipzig.de/files/datasets/Abt-Buy.zip"
+  },
+  "artifacts": {
+    "abt.json": {
+      "bytes": 474583,
+      "sha256": "85fd1f4e59072a2d25210744bc894f287018817dec0e9f9c227688c7c47069b2"
+    },
+    "buy.json": {
+      "bytes": 255282,
+      "sha256": "12542d82479ee99b7a04834c1609508e1e3453792dfe2d05f608e8b5785aa266"
+    },
+    "buy_duplicate_cards.json": {
+      "bytes": 1014,
+      "sha256": "1a1afc532d8b9b8414c30664a861eb74c862abdf40908bb568ac2a722ed5de9f"
+    },
+    "qrels.json": {
+      "bytes": 65303,
+      "sha256": "a3b4493949ac72454246a82287796058fad53beebee76436500496ac162c0397"
+    },
+    "research_catalog.json": {
+      "bytes": 848433,
+      "sha256": "73306d82ed7e2572fac70a7ef1ce41a99ac944c43adc7bc0b4af12ed684df5a3"
+    }
+  },
+  "buy_duplicate_cards": {
+    "groups": 5,
+    "rows": 17
+  },
+  "dataset": "Abt-Buy",
+  "gold": {
+    "description_strata_by_source": {
+      "Abt.com": {
+        "all": 646,
+        "none": 428,
+        "some": 7
+      },
+      "Buy.com": {
+        "all": 651,
+        "none": 441,
+        "some": 0
+      }
+    },
+    "directed_qrels": 2194,
+    "partner_count": {
+      "1": 2152,
+      "2": 21
+    },
+    "partner_count_by_source": {
+      "Abt.com": {
+        "1": 1065,
+        "2": 16
+      },
+      "Buy.com": {
+        "1": 1087,
+        "2": 5
+      }
+    },
+    "positive_pairs": 1097,
+    "queries_with_qrels": 2173,
+    "queries_without_qrels": 0
+  },
+  "offers_total": 2173,
+  "schema_version": 1,
+  "source_files": {
+    "Abt.csv": {
+      "bytes": 347525,
+      "columns": [
+        "id",
+        "name",
+        "description",
+        "price"
+      ],
+      "encoding_used": "cp1252",
+      "rows": 1081,
+      "sha256": "ed6dbe5ac508e2e27ec7f78948875d4f754b6753674c65ccda3bf903ddaa13ea"
+    },
+    "Buy.csv": {
+      "bytes": 129682,
+      "columns": [
+        "id",
+        "name",
+        "description",
+        "manufacturer",
+        "price"
+      ],
+      "encoding_used": "ascii",
+      "rows": 1092,
+      "sha256": "37d78c33f85b27e92be1d8ee1b863ba7107dfe369c6ca1dc7961c89b460dd47a"
+    },
+    "abt_buy_perfectMapping.csv": {
+      "bytes": 18563,
+      "columns": [
+        "idAbt",
+        "idBuy"
+      ],
+      "encoding_used": "ascii",
+      "rows": 1097,
+      "sha256": "20af553a0846712de11703e2b9569988468d5c639650348dd5a059f4bb861b6a"
+    }
+  },
+  "sources": {
+    "abt": {
+      "max_characters": {
+        "brand": 0,
+        "currency": 0,
+        "description": 520,
+        "external_id": 5,
+        "price": 7,
+        "source": 7,
+        "title": 111,
+        "url": 0
+      },
+      "missing": {
+        "brand": 1081,
+        "currency": 1081,
+        "description": 0,
+        "external_id": 0,
+        "price": 663,
+        "source": 0,
+        "title": 0,
+        "url": 1081
+      },
+      "offers": 1081,
+      "transformations": {
+        "manufacturer_unknown": 0,
+        "numeric_prices_preserved": 418,
+        "price_with_grouping": 20,
+        "unsupported_price": 0
+      },
+      "whitespace_normalizations": {
+        "brand": 0,
+        "description": 0,
+        "title": 0
+      }
+    },
+    "buy": {
+      "max_characters": {
+        "brand": 29,
+        "currency": 0,
+        "description": 248,
+        "external_id": 9,
+        "price": 7,
+        "source": 7,
+        "title": 203,
+        "url": 0
+      },
+      "missing": {
+        "brand": 7,
+        "currency": 1092,
+        "description": 441,
+        "external_id": 0,
+        "price": 502,
+        "source": 0,
+        "title": 0,
+        "url": 1092
+      },
+      "offers": 1092,
+      "transformations": {
+        "manufacturer_unknown": 1,
+        "numeric_prices_preserved": 590,
+        "price_with_grouping": 77,
+        "unsupported_price": 0
+      },
+      "whitespace_normalizations": {
+        "brand": 0,
+        "description": 0,
+        "title": 0
+      }
+    }
+  },
+  "sqlite_verification": {
+    "first_import_revisions": [
+      1,
+      2
+    ],
+    "paired_product_offers_verified": 2173,
+    "repeat_duplicate_counts": [
+      1081,
+      1092
+    ],
+    "revision_after_repeats": 2,
+    "stats_after_reopen": {
+      "known_sources": 2,
+      "missing_source": 0,
+      "missing_title": 0,
+      "offers": 2173,
+      "revision": 2
+    },
+    "uuids_stable_in_database": true
+  },
+  "audit_task_11_0": {
+    "revision": "9a5b77e8baea9af89be20bfcf24ab65019916340",
+    "gold_component_counts": {
+      "1x1:1_edges": 1055,
+      "1x2:2_edges": 16,
+      "2x1:2_edges": 5
+    },
+    "buy_identical_card_groups_with_disjoint_partners": 5,
+    "positive_pairs_with_evidence_on_both_sides": {
+      "title": 1097,
+      "description": 656,
+      "brand": 0,
+      "model_token_both_present": 834
+    },
+    "wdc_train_validation_overlap": {
+      "TRAIN": {
+        "file": "data/external/wdcproducts80cc20rnd000un_train_small.json.gz",
+        "sha256": "1915a92de76ddbf63a6c4d7ff3162df98f505033a8ad12ee7072b78b083d77c6",
+        "pairs": 2500,
+        "offers": 1000,
+        "shared_exact_titles": 0,
+        "shared_exact_title_description_brand": 0,
+        "shared_exact_title_description": 0,
+        "shared_brand_model_token_keys": 0,
+        "shared_model_like_tokens": [
+          "1080p",
+          "1920x1080",
+          "24port",
+          "5pack",
+          "80211g"
+        ],
+        "abt_buy_offers_with_shared_token": 55,
+        "wdc_offers_with_shared_token": 14
+      },
+      "validation": {
+        "file": "data/external/wdcproducts80cc20rnd000un_valid_small.json.gz",
+        "sha256": "892e8d39cc8230dce5039a4bded16be1237d5c5c37b94a37404226d349ef3df8",
+        "pairs": 2500,
+        "offers": 1000,
+        "shared_exact_titles": 0,
+        "shared_exact_title_description_brand": 0,
+        "shared_exact_title_description": 0,
+        "shared_brand_model_token_keys": 0,
+        "shared_model_like_tokens": [
+          "1080p",
+          "5pack"
+        ],
+        "abt_buy_offers_with_shared_token": 47,
+        "wdc_offers_with_shared_token": 11
+      }
+    },
+    "entity_level_independence_established": false
+  },
+  "reproducibility": {
+    "preparation_revision": "68433183a37626bafa83435a7fcc404c85d5b3cd",
+    "archive_path": "data/external/task11/abt-buy/Abt-Buy.zip",
+    "output_path": "data/processed/task11/abt-buy",
+    "command": "python -B -X utf8 prepare_abt_buy.py",
+    "repeat_command": "python -B -X utf8 prepare_abt_buy.py --out tmp/task111/repeat",
+    "byte_identical_outputs": [
+      "abt.json",
+      "buy.json",
+      "buy_duplicate_cards.json",
+      "manifest.json",
+      "qrels.json",
+      "research_catalog.json"
+    ],
+    "manifest_sha256": "74049071a314939e821b157bb7b233290ad778f202c34f6a296d87f50aa287af",
+    "environment": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.10",
+      "sqlite": "3.49.1",
+      "packages": {
+        "numpy": "2.5.4",
+        "pandas": "2.3.3",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "joblib": "1.6.0",
+        "pytest": "9.2.0"
+      }
+    }
+  },
+  "verification": {
+    "baseline_pytest": 833,
+    "current_pytest": 841,
+    "preparation_and_metric_pytest": 32,
+    "historical_revision": "8dcf5dbe717a9e69f422a8ebfd1b8f25dbb557f3",
+    "historical_pytest": 22,
+    "historical_preflight": "PASSED",
+    "historical_test_opened": false,
+    "historical_train_pairs": 2500,
+    "cli_checks": 6,
+    "saved_cli_demos": 5,
+    "pip_check": "No broken requirements found.",
+    "abt_buy_model_evaluation_run": false
+  }
+}
